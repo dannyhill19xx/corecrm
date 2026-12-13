@@ -1,0 +1,13 @@
+{
+  "update_id": 870123463,
+  "message": {
+    "message_id": 4416,
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat": {"id": 501234567, "first_name": "Ирина", "type": "private"},
+    "date": 1757321800,
+    "photo": [
+      {"file_id": "AgACAgIAAxk", "file_unique_id": "AQADq7", "width": 90, "height": 67, "file_size": 1234}
+    ],
+    "caption": "Вот скан подписанного акта."
+  }
+}

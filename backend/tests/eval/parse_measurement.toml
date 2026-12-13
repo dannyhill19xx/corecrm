@@ -1,0 +1,237 @@
+# РЕЗУЛЬТАТ ЗАМЕРА разбора на золотом наборе (планы 08-02 и 08-05).
+#
+# ПОРОЖДЁН ПРОГОНОМ, а не набран руками: файл переписывается целиком каждым
+# прогоном `worker/tests/test_parse_quality.py` и `test_engine_losses.py`.
+# Правка руками будет затёрта следующим прогоном — и это решение: замер,
+# который можно поправить в редакторе, перестаёт быть замером.
+#
+# ДВА РАЗДЕЛА С МЕТРИКАМИ, И ЭТО «ДО» И «ПОСЛЕ» ОДНОГО ПРИБОРА:
+#
+#   [pair]     — ПРОДУКТОВЫЙ конвейер (`corecrm_worker.parse.parse_document`),
+#                то есть то, что контур достигает СЕЙЧАС. Его читают гейт
+#                принимаемых форматов (08-03) и списки прибора.
+#   [baseline] — движковый `extract`, то есть состояние ДО ветки плана 08-05.
+#                Из него и только из него выводится ключ `branch`: вопрос
+#                «какую ветку понадобилось исполнить» отвечается состоянием ДО
+#                правки, иначе исполненная правка стёрла бы запись о поводе.
+#
+# Формулы, набор, разметка и нормализация у обоих разделов ОДНИ И ТЕ ЖЕ.
+# Отличается ровно одно — кто читает файл.
+#
+# ЭТО НЕ ПОРОГИ. Пороги объявлены планом 08-01 ДО первого прогона и живут в
+# `parse_thresholds.toml`; их история — ровно один коммит. Здесь лежит то, что
+# ПОЛУЧИЛОСЬ. Число ниже порога — вход в решение D-06 (ветка OCR) или D-13
+# (резать форматы), а не повод двигать порог.
+#
+# ЧИТАЮТ ЭТОТ ФАЙЛ: план 08-03 (гейт принимаемых форматов) и план 08-05
+# (исполнение ветки — ключ `branch`, порог OCR — `page_without_text_chars_max`).
+#
+# ГРАНИЦА: набор СИНТЕТИЧЕСКИЙ и собран нами (08-RESEARCH § Assumptions Log,
+# A2). У заказчика формы договоров другие — другие шрифты, другой генератор
+# PDF, сканы с настоящего МФУ, а не растр из браузера. Всякое число ниже верно
+# про наш набор и ни про какой другой; в частности, покрытие 1.0000 на классе
+# `scan_no_text_layer` есть свойство ЧИСТОГО растра, а не обещание про качество
+# распознавания вообще.
+
+measured_at = "2026-09-21"
+engine = "ramcrusher-engine==0.2.*"
+golden_set = "backend/tests/eval/golden_pages/manifest.toml"
+pages = 54
+top_k = 3
+branch = "pdfplumber"
+ocr_classes = ["scan_no_text_layer", "stamp_over_text"]
+docx_meets_d13 = false
+pages_dropped = 16
+files_with_dropped_pages = 8
+files_total = 30
+page_without_text_chars_max = 122
+docx_table_cells_reaching_the_output = 0
+
+[pair]
+
+[pair.pdf]
+
+[pair.pdf.table]
+pages = 6
+has_table = true
+text_coverage = 1.0000
+reading_order = 1.0000
+section_hierarchy = 0.4643
+table_integrity_top = 1.0000
+table_integrity_con = 1.0000
+chars_per_page_min = 244
+chars_per_page_max = 836
+
+[pair.pdf.two_columns]
+pages = 8
+has_table = false
+text_coverage = 0.9995
+reading_order = 1.0000
+section_hierarchy = 0.7500
+chars_per_page_min = 592
+chars_per_page_max = 1031
+
+[pair.pdf.table_across_pages]
+pages = 8
+has_table = true
+text_coverage = 0.9998
+reading_order = 1.0000
+section_hierarchy = 0.2143
+table_integrity_top = 1.0000
+table_integrity_con = 1.0000
+chars_per_page_min = 258
+chars_per_page_max = 826
+
+[pair.pdf.nested_sections]
+pages = 10
+has_table = false
+text_coverage = 0.9999
+reading_order = 1.0000
+section_hierarchy = 0.6838
+chars_per_page_min = 591
+chars_per_page_max = 1331
+
+[pair.pdf.scan_no_text_layer]
+pages = 8
+has_table = false
+text_coverage = 1.0000
+reading_order = 1.0000
+section_hierarchy = 0.7500
+chars_per_page_min = 599
+chars_per_page_max = 1040
+
+[pair.pdf.stamp_over_text]
+pages = 8
+has_table = false
+text_coverage = 0.9803
+reading_order = 1.0000
+section_hierarchy = 0.7500
+chars_per_page_min = 607
+chars_per_page_max = 1042
+
+[pair.docx]
+
+[pair.docx.table]
+pages = 6
+has_table = true
+text_coverage = 0.7036
+reading_order = 0.8571
+section_hierarchy = 0.4286
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+chars_per_page_min = 568
+chars_per_page_max = 612
+
+[chunking]
+
+[chunking.clausal]
+source = "service.documents.ingest_document(structure_aware=True)"
+fragments = 53
+text_coverage = 0.6707
+reading_order = 0.6878
+section_hierarchy = 0.1985
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+top_k_hit_document_scope = 0.7333
+top_k_asked_document_scope = 90
+top_k_hit_corpus_scope = 0.9333
+top_k_asked_corpus_scope = 90
+quote_is_a_byte_substring_of_the_page = 0.8113
+anchored_parts = 20
+anchored_quote_is_a_byte_substring = 0.5000
+pages_where_the_clausal_split_fired = 5
+top_k = 3
+
+[chunking.paragraph]
+source = "corecrm.app.chunking.chunk_record"
+fragments = 38
+text_coverage = 0.6546
+reading_order = 0.6734
+section_hierarchy = 0.1703
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+top_k_hit_document_scope = 0.7333
+top_k_asked_document_scope = 90
+top_k_hit_corpus_scope = 1.0000
+top_k_asked_corpus_scope = 90
+quote_is_a_byte_substring_of_the_page = 1.0000
+top_k = 3
+
+[histogram]
+with_text_layer = [244, 244, 244, 258, 258, 258, 258, 568, 588, 591, 592, 594, 594, 596, 596, 597, 597, 600, 601, 601, 612, 650, 782, 806, 808, 808, 826, 834, 836, 981, 1008, 1030, 1031, 1163, 1191, 1196, 1216, 1331]
+without_text_layer = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+[baseline]
+
+[baseline.pdf]
+
+[baseline.pdf.table]
+pages = 6
+has_table = true
+text_coverage = 1.0000
+reading_order = 1.0000
+section_hierarchy = 0.4643
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+chars_per_page_min = 244
+chars_per_page_max = 836
+
+[baseline.pdf.two_columns]
+pages = 8
+has_table = false
+text_coverage = 0.9995
+reading_order = 1.0000
+section_hierarchy = 0.7500
+chars_per_page_min = 592
+chars_per_page_max = 1031
+
+[baseline.pdf.table_across_pages]
+pages = 8
+has_table = true
+text_coverage = 0.9998
+reading_order = 1.0000
+section_hierarchy = 0.2143
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+chars_per_page_min = 258
+chars_per_page_max = 826
+
+[baseline.pdf.nested_sections]
+pages = 10
+has_table = false
+text_coverage = 0.9999
+reading_order = 1.0000
+section_hierarchy = 0.6838
+chars_per_page_min = 591
+chars_per_page_max = 1331
+
+[baseline.pdf.scan_no_text_layer]
+pages = 8
+has_table = false
+text_coverage = 0.0000
+reading_order = 0.0000
+section_hierarchy = 0.0000
+chars_per_page_min = 0
+chars_per_page_max = 0
+
+[baseline.pdf.stamp_over_text]
+pages = 8
+has_table = false
+text_coverage = 0.0000
+reading_order = 0.0000
+section_hierarchy = 0.0000
+chars_per_page_min = 0
+chars_per_page_max = 0
+
+[baseline.docx]
+
+[baseline.docx.table]
+pages = 6
+has_table = true
+text_coverage = 0.7036
+reading_order = 0.8571
+section_hierarchy = 0.4286
+table_integrity_top = 0.0000
+table_integrity_con = 0.0000
+chars_per_page_min = 568
+chars_per_page_max = 612

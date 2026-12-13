@@ -1,0 +1,15 @@
+{
+  "type": "RecordingFinished",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T10:12:47.402+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "recording": {
+    "name": "call-1773572651.4417-in",
+    "format": "wav",
+    "state": "done",
+    "target_uri": "channel:1773572651.4417",
+    "duration": 516,
+    "talking_duration": 344,
+    "silence_duration": 172
+  }
+}

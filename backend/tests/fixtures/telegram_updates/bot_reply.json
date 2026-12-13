@@ -1,0 +1,19 @@
+{
+  "update_id": 870123458,
+  "message": {
+    "message_id": 4414,
+    "from": {
+      "id": 700000001,
+      "is_bot": true,
+      "first_name": "Core CRM",
+      "username": "corecrm_demo_bot"
+    },
+    "chat": {
+      "id": 501234567,
+      "first_name": "Ирина",
+      "type": "private"
+    },
+    "date": 1757321400,
+    "text": "Здравствуйте! Срок поставки — 15 сентября."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "update_id": 870123461,
+  "message_reaction": {
+    "chat": {"id": 501234567, "first_name": "Ирина", "type": "private"},
+    "message_id": 4412,
+    "user": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "date": 1757321700,
+    "old_reaction": [],
+    "new_reaction": [{"type": "emoji", "emoji": "👍"}]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "update_id": 870123457,
+  "message": {
+    "message_id": 4413,
+    "from": {
+      "id": 501234568,
+      "is_bot": false,
+      "first_name": "Пётр 🚚",
+      "last_name": "Логистика",
+      "username": "petr_logistics"
+    },
+    "chat": {
+      "id": 501234568,
+      "first_name": "Пётр 🚚",
+      "last_name": "Логистика",
+      "type": "private"
+    },
+    "date": 1757321100,
+    "text": "Груз выехал 🚛 будет завтра к 10:00 👍"
+  }
+}

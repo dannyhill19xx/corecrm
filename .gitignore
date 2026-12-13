@@ -1,0 +1,67 @@
+# --- секреты: в git их нет никогда (канон 10 §3) ---
+.secrets/
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# --- Node / frontend ---
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# --- локальные артефакты разработчика ---
+*.log
+.DS_Store
+Thumbs.db
+
+# `corecrm seed` пишет манифест якорей в `artifacts/anchors.<профиль>.json`
+# ОТНОСИТЕЛЬНО рабочего каталога процесса (см. cli.py, умолчание
+# --out-manifest), то есть в backend/ при обычном запуске. Без этой строки
+# каждый прогон сида пачкает дерево, и грязный `git status` скрывает настоящие
+# изменения при ревью (01-VERIFICATION § Anti-Patterns, Warning).
+backend/artifacts/
+
+# --- журнал одноразовых команд обёртки (критерий 23 § Phase 12.1, план 12.1-01) ---
+# `bin/corecrm seed|channel|mailseed|tenant|backup|restore` кладут сюда файл журнала запуска
+# (`<UTC>-<глагол>-<8 hex>.jsonl`, срок 30 дней). Это журнал установки, а не исходник.
+/journal/
+
+# --- веса модели ---
+# Каталог версионируется (его ждёт том сервиса `llm` в compose.yaml), сами веса —
+# нет: 6.03 ГБ бинарного файла в git это не «большой коммит», это конец истории
+# репозитория. Идентичность файла хранится не здесь, а контрольной суммой в
+# deploy/hardware-profile.toml.
+models/*
+!models/.gitkeep
+!models/README.md
+
+# --- набор данных OCR оператора (план 12.1-03, D-11-50) ---
+# `deploy/tessdata/` — локальный источник `rus.traineddata` для стадии `tessdata` образа
+# воркера (deploy/tessdata/README.md). Сам файл — 15 МБ двоичных данных, чья идентичность
+# хранится пином sha256 в deploy/Dockerfile.worker; в git едут только README и `.gitkeep`.
+deploy/tessdata/*.traineddata
+
+# --- временные worktree параллельных агентов ---
+.claude/worktrees/
+
+# Транзиторные артефакты Playwright MCP (снапшоты, консольные логи сессии).
+# Не свидетельство: свидетельство UAT кладётся в .planning/phases/*/uat-evidence/.
+.playwright-mcp/

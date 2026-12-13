@@ -1,0 +1,47 @@
+# Образ веб-морды: собранная статика на nginx.
+#
+# Файл не назван в `files_modified` плана 01-04, но без него сервис `web` из
+# compose.yaml нечем собрать — см. раздел отклонений в 01-04-SUMMARY.md.
+#
+# Оба базовых образа — официальные (`node`, `nginx`), тег и digest в docs/BOM.md.
+
+# ---------------------------------------------------------------- build --------
+FROM node:24-alpine AS build
+
+WORKDIR /app/frontend
+
+# npm ci, а не npm install: ставится ровно то, что в package-lock.json.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+
+# `npm run build` — это `vite build` ПЛЮС гейт «в собранном бандле нет внешних
+# доменов» (frontend/scripts/check-no-external-domains.mjs, план 01-01). То есть
+# сборка образа физически не может выпустить наружу бандл, который ходит в
+# интернет: гейт стоит внутри той же команды, а не рядом с ней.
+RUN npm run build
+
+# Тот же гейт ещё раз, отдельным слоем — чтобы отказ был ВИДЕН как отдельный шаг
+# сборки образа, а не терялся в выводе `vite build`. Стоит он миллисекунды:
+# каталог dist уже собран.
+#
+# Почему не буквальный `grep -rEoh 'https?://…' dist | grep -v localhost` из
+# плана: на ПУСТОМ проекте он даёт три ложных срабатывания — пространства имён
+# XML внутри react-dom (`http://www.w3.org`, обязательны для createElementNS),
+# текст декодера ошибок React (`https://react.dev`) и MIT-баннер Tailwind
+# (`https://tailwindcss.com`). Ни одно из трёх не является запросом. Гейт,
+# красный на пустом проекте, выключают в первый же неудобный день — и вместе с
+# ним выключают настоящую проверку. Скрипт строго сильнее: он безусловно роняет
+# сборку на внешнем адресе в ПОЗИЦИИ ЗАГРУЗКИ (`href=`, `src=`, `url(`,
+# `@import`) и отдельно сверяет упоминания доменов с белым списком, у каждой
+# записи которого есть письменная причина.
+RUN npm run check:bundle
+
+# -------------------------------------------------------------- runtime --------
+FROM nginx:1.29-alpine AS runtime
+
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/frontend/dist /usr/share/nginx/html
+
+EXPOSE 8080

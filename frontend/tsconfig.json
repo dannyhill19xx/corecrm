@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    // Типы сторонних пакетов не проверяются. Причина конкретная, а не
+    // профилактическая: `@tanstack/router-core` 1.170.22 в собственном .d.ts
+    // обращается к `__beforeLoadContext` на `MakeRouteMatch` (TS2339). Наш код
+    // при этом типизируется полностью — ломается декларация библиотеки, а не
+    // её использование.
+    //
+    // ПОПРАВКА плана 01-07. План 01-06 записал этот случай третьим конфликтом
+    // пиннинга TypeScript 7.0.2. Это неверно: ошибка воспроизводится и на
+    // TypeScript 5.9.3 (`npx tsc --noEmit --skipLibCheck false` даёт ту же
+    // строку). Значит это дефект деклараций самого роутера, а не следствие
+    // мажора компилятора, и переход на 5.9.x его не снимает — снимет только
+    // обновление `@tanstack/react-router`.
+    //
+    // Конфликтов, действительно вызванных мажором, было два, и оба сняты
+    // переходом на 5.9.3: `openapi-typescript` (peer `^5.x`) и
+    // `typescript-eslint` (peer `>=4.8.4 <6.1.0`).
+    "skipLibCheck": true,
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "erasableSyntaxOnly": true,
+
+    // baseUrl удалён в TypeScript 7 — пути задаются относительно tsconfig.
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+}

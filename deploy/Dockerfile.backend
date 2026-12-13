@@ -1,0 +1,244 @@
+# Образ бэкенда Core CRM. Три стадии: `cpucheck` выбирает профиль сборки по
+# возможностям процессора хоста, `build` собирает виртуальное окружение из лока
+# и ставит в него колесо `corecrm`, `runtime` несёт только это окружение.
+#
+# Базовый образ — официальный `python:3.13-slim`. Тег и digest зафиксированы в
+# docs/BOM.md: тег мутабелен, digest — нет (T-01-04-05).
+
+# ------------------------------------------------------------- cpucheck --------
+# OPS-02, часть (a). Требование переписано владельцем 2026-08-07: жёсткого отказа
+# сборки без AVX-512 БОЛЬШЕ НЕТ. Intel выключил AVX-512 на Alder Lake и новее, и
+# отказ закрыл бы продукт для большинства современных потребительских машин.
+# Вместо отказа — два профиля с автовыбором. Обязательным стало другое: выбранный
+# профиль ВИДЕН, и молча деградировать нельзя.
+#
+# Проверяется ХОСТ СБОРКИ, и это осмысленно ровно потому, что on-prem собирается
+# на целевой машине. Проверка отвечает на вопрос «есть ли AVX-512 у процессора» —
+# не на вопрос «собран ли бинарник с AVX-512». Это разные вопросы (Pitfall 9), и
+# второй закрывается частями (b)/(c) в фазе 2, вместе с движком. Измерено спайком
+# S-verify 2026-08-08: колесо llama-cpp-python с PyPI сообщает `AVX512` в
+# `system_info` ОТСУТСТВУЮЩИМ на процессоре, который avx512f поддерживает.
+#
+# База стадии — тот же `python:3.13-slim`, что у `build` и `runtime`, а не
+# отдельный `debian:trixie-slim` из исследования: новый образ в поставке означал бы
+# новую строку BOM, новый digest и новую цепочку доверия ради `sh` и `grep`, которые
+# уже есть (T-01-SC).
+#
+# ВНИМАНИЕ про кеш: слой этой стадии кэшируется Docker'ом. Перенос кеша (или
+# образа) на процессор с другими возможностями сделает отметку ложной. Поэтому
+# отметка и обязана быть видимой в трёх местах и записанной в docs/BOM.md:
+# расхождение обнаруживается, а не остаётся тихим. Свежая проверка — `--no-cache`
+# либо смена значения любого из ARG ниже.
+FROM python:3.13-slim AS cpucheck
+
+# Явная фиксация профиля для воспроизводимой поставки и для тестов.
+# Допустимые значения: avx512 | avx2. Пусто — автовыбор по флагам процессора.
+ARG CORECRM_FORCE_BUILD_PROFILE=""
+# ТЕСТОВЫЙ ШОВ, объявленный вслух. Позволяет прогнать обе ветки автовыбора на одной
+# машине: подставленная строка флагов заменяет чтение /proc/cpuinfo. Факт подстановки
+# уезжает в саму отметку полем `flags_source`, поэтому «фальшивый avx512» не может
+# притвориться измеренным. В обычной сборке ARG пуст и флаги читаются у процессора.
+ARG CORECRM_FAKE_CPU_FLAGS=""
+
+RUN set -eu; \
+    forced=0; \
+    reason=""; \
+    if [ -n "$CORECRM_FAKE_CPU_FLAGS" ]; then \
+        flags="$CORECRM_FAKE_CPU_FLAGS"; \
+        flags_source="build-arg CORECRM_FAKE_CPU_FLAGS (test seam)"; \
+    else \
+        flags="$(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null || true)"; \
+        flags_source="/proc/cpuinfo"; \
+    fi; \
+    case "$CORECRM_FORCE_BUILD_PROFILE" in \
+      "") \
+        if [ -z "${flags}" ]; then \
+            profile="avx2"; \
+            reason="cpu flags unreadable: no 'flags' line in /proc/cpuinfo"; \
+        elif echo "$flags" | grep -qw avx512f; then \
+            profile="avx512"; \
+        else \
+            profile="avx2"; \
+            reason="host cpu lacks avx512f"; \
+        fi ;; \
+      avx512|avx2) \
+        profile="$CORECRM_FORCE_BUILD_PROFILE"; \
+        forced=1; \
+        reason="forced by CORECRM_FORCE_BUILD_PROFILE" ;; \
+      *) \
+        echo "FATAL: CORECRM_FORCE_BUILD_PROFILE='${CORECRM_FORCE_BUILD_PROFILE}' —" >&2; \
+        echo "       допустимы только 'avx512', 'avx2' или пустое значение." >&2; \
+        echo "       Это ошибка КОНФИГУРАЦИИ сборки, а не гейт по AVX-512:" >&2; \
+        echo "       отказа сборки по признаку AVX-512 в этом файле нет." >&2; \
+        exit 78 ;; \
+    esac; \
+    { \
+      echo "profile=${profile}"; \
+      echo "forced=${forced}"; \
+      echo "flags_source=${flags_source}"; \
+      echo "reason=${reason}"; \
+    } > /build-profile; \
+    echo "cpucheck: build profile: ${profile}${reason:+ (${reason})}"; \
+    cat /build-profile
+
+# ---------------------------------------------------------------- build --------
+FROM python:3.13-slim AS build
+
+# uv ставится из PyPI, а не копируется из `ghcr.io/astral-sh/uv`: модель угроз
+# плана (T-01-SC) запрещает вводить в поставку сторонние образы. PyPI — тот же
+# реестр и та же цепочка доверия, из которой уже приезжают все зависимости,
+# зафиксированные в backend/uv.lock.
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore \
+    PIP_NO_CACHE_DIR=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/backend/.venv
+
+# Версия uv — та же, что собирала backend/uv.lock (docs/BOM.md § Версии рантайма).
+RUN pip install "uv==0.7.12"
+
+WORKDIR /app/backend
+
+# Сначала только манифесты: слой с зависимостями не пересобирается от правки кода.
+COPY backend/pyproject.toml backend/uv.lock ./
+# --frozen: лок здесь закон, а не подсказка. Если он разошёлся с pyproject.toml,
+# сборка обязана упасть тут, а не тихо разъехаться с тем, что тестировалось.
+#
+# --extra seed ставит `faker` (план 01-10). Это НЕ dev-инструмент, заехавший в
+# поставку по недосмотру: `bin/corecrm seed` обязан работать в собранном образе,
+# иначе OPS-01 даёт пустой контур, а § Density Acceptance не на чем прогнать.
+# Экстра, а не обычная зависимость, ровно затем, чтобы это решение было видно
+# здесь строкой, а не выводилось из состава pyproject.
+RUN uv sync --frozen --no-dev --extra seed --no-install-project
+
+# Теперь сам проект — КОЛЕСОМ, а не редактируемой установкой. Решение владельца
+# «базовый образ ставит колесо» (план 12-06): то, что пиннит слой заказчика
+# (`corecrm==0.N.*` в его манифесте), и есть то, что исполняется в контуре, а
+# образ слоя строится `FROM` этого образа и наследует ровно этот артефакт.
+# Отвергнутый кандидат — прежняя editable-установка: запись внутри venv
+# указывала на дерево исходников по абсолютному пути, runtime повторял этот путь
+# посимвольно и копировал исходники с миграциями рядом с venv, то есть в контуре
+# исполнялось дерево, а не колесо, которое получает заказчик, и разойтись с ним
+# оно могло молча.
+#
+# README нужен, потому что pyproject объявляет его в readme=. Миграции и
+# alembic.ini нужны СБОРКЕ: `force-include` в backend/pyproject.toml кладёт их в
+# колесо как `corecrm/_delivery`, путь к ним вычисляет `corecrm.delivery`.
+# Сборщик (`hatchling==1.33.*`) приезжает из PyPI — того же реестра, что и раньше
+# собирал editable-установку; новых источников сборка не получает.
+#
+# Но серия `==1.33.*` закрепляет РЕЕСТР и серию, а не байты: без ограничений сборщик
+# и его зависимости разрешались заново при каждой сборке, и две сборки одного коммита
+# могли собрать колесо разными сборщиками молча (`IN-D06` ревью фазы 12, план 12.1-04).
+# Поэтому `uv build` идёт с ограничениями из backend/build-constraints.txt — точная
+# версия и sha256 КАЖДОГО пакета среды сборки — и с `--require-hashes`: неверный хэш
+# роняет сборку «Hash mismatch», пакет среды сборки вне файла — «all requirements must
+# be pinned upfront». Файл копируется здесь, а не с манифестами выше: слой зависимостей
+# от его перегенерации не пересобирается.
+COPY backend/README.md backend/alembic.ini backend/build-constraints.txt ./
+COPY backend/src ./src
+COPY backend/migrations ./migrations
+# --no-deps: зависимости уже стоят из uv.lock предыдущим шагом (`--frozen`) — ровно
+# тот набор, что у лока. Второе разрешение здесь дало бы установщику шанс выбрать
+# версию мимо лока. Цена `--no-deps` — пропущенная зависимость прошла бы молча:
+# зависимость, объявленная в pyproject.toml, но не попавшая в лок. Поэтому сразу
+# за установкой `uv pip check`: метаданные колеса сверяются с тем, что стоит в
+# venv, и расхождение роняет сборку здесь, а не первый импорт у заказчика.
+RUN uv build --wheel --build-constraints build-constraints.txt --require-hashes --out-dir /tmp/dist \
+ && uv pip install --python /app/backend/.venv/bin/python --no-deps /tmp/dist/corecrm-*.whl \
+ && uv pip check --python /app/backend/.venv/bin/python
+
+# -------------------------------------------------------------- runtime --------
+FROM python:3.13-slim AS runtime
+
+# Путь venv обязан совпадать с путём стадии build посимвольно: скрипты в
+# .venv/bin (и `corecrm`) несут абсолютный shebang. Исходников здесь нет —
+# `corecrm` стоит колесом в site-packages этого venv.
+WORKDIR /app/backend
+
+ENV PATH="/app/backend/.venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+COPY --from=build /app/backend/.venv /app/backend/.venv
+
+# ---- OPS-02: отметка профиля сборки уезжает в поставку -------------------------
+# `/etc/corecrm/build-profile` — единственный источник правды о профиле. Его читают
+# `GET /api/system/version` и `corecrm preflight` (corecrm/preflight.py).
+COPY --from=cpucheck /build-profile /etc/corecrm/build-profile
+
+# `build-profile.name` — ПРОИЗВОДНАЯ строка, не второй источник: она получается из
+# отметки одной командой здесь же, поэтому разойтись с ней не может (а тест
+# test_build_profile.py::test_stamp_and_derived_name_agree ловит, если разойдётся).
+# Нужна потому, что `Settings.build_profile()` (backend/src/corecrm/settings.py,
+# план 01-01) читает файл целиком и возвращает его текст как имя профиля, а сама
+# отметка — набор пар ключ=значение. Путь переопределяется переменной окружения,
+# поэтому settings.py править не пришлось. Когда settings.py будет открыт для
+# правки в следующий раз, производный файл уходит, а чтение переезжает на
+# corecrm.preflight.read_build_profile().
+RUN set -eu; \
+    sed -n 's/^profile=//p' /etc/corecrm/build-profile > /etc/corecrm/build-profile.name; \
+    test -s /etc/corecrm/build-profile.name; \
+    chmod 0644 /etc/corecrm/build-profile /etc/corecrm/build-profile.name
+
+ENV CORECRM_BUILD_PROFILE_PATH=/etc/corecrm/build-profile.name
+
+# ---- OPS-07: декларативный профиль железа --------------------------------------
+# Порог живёт в TOML, а не в Python: смена модели или новый замер меняют файл, а
+# не код. Читается `corecrm preflight`, который deploy/entrypoint.sh гоняет ДО
+# uvicorn — ненулевой код возврата останавливает контейнер.
+COPY deploy/hardware-profile.toml /etc/corecrm/hardware-profile.toml
+
+# Ни исходников, ни миграций, ни alembic.ini из дерева здесь нет: все три приехали
+# колесом (`site-packages/corecrm/_delivery`). `corecrm migrate` находит их через
+# `corecrm.delivery`; отсутствие файлов — громкий отказ `DeliveryFilesMissing`, а
+# не «конфиг по умолчанию» (migrations/env.py зовёт fileConfig() по пути из конфига).
+COPY deploy/entrypoint.sh /usr/local/bin/corecrm-entrypoint
+
+# ---- Критерий 9 § Phase 12.1 (D-10-38): отдача томов их писателям --------------
+# Сценарий — точка входа одноразового сервиса `volumes` compose.yaml (`user: "0:0"`, без
+# сети и секретов). Свежий именованный том Docker заводит за root, а процессы этого образа
+# работают под uid ниже; каждый писатель тома ждёт `volumes` условием
+# `service_completed_successfully`. Сценарий лежит в образе, а не монтируется из дерева:
+# у заказчика дерева нет, а образ слоя (`FROM` скелета) наследует его вместе с остальным.
+# За root и 0755, как точка входа: процесс рантайма его не перепишет.
+COPY deploy/volumes-init.sh /usr/local/bin/corecrm-volumes-init
+
+# Не root: контейнеру API не нужно ни одного права сверх чтения своих файлов и
+# файла секрета. uid фиксирован — иначе он «уедет» между сборками и права на
+# смонтированные тома разойдутся.
+#
+# Код образа — за root и только на чтение (критерий 22 § Phase 12.1, решение
+# владельца по D-12-11). Прежде здесь стоял `chown` всего `/app` пользователю
+# образа: процесс `api` мог переписать колесо `corecrm` в site-packages — то,
+# что пиннит слой заказчика, — и исполняемый код расходился с артефактом
+# поставки без следа. Владелец важен у КАТАЛОГОВ, не только у файлов (IN-D03
+# ревью фазы 12): в записываемый site-packages процесс кладёт `.pth`, который
+# python исполняет при каждом старте и которым подменяет любой пакет, включая
+# `customer_layer` слоя с root-файлами. Поэтому `/app` целиком остаётся за root:
+# venv приезжает `COPY --from=build` за 0:0, `WORKDIR` создан root'ом. Рабочий
+# каталог процесса `/app/backend` — тоже код: у `python -c` и `python -m` он
+# первый элемент пути импорта.
+#
+# Права выставляются явно и только там, где они не те: uv создаёт `.venv/.lock`
+# с режимом 0777. `find … -exec chmod` трогает лишь такие записи (замер 12.1-05:
+# шаг весит 73,7 кБ). Смена атрибутов КАЖДОГО файла копирует его в слой шага:
+# прежний `chown -R` весил 99,8 МБ — второй экземпляр venv.
+#
+# Пишет процесс только в HOME (`useradd --create-home`), /tmp и точки монтирования
+# томов (`/var/lib/corecrm/documents`, каталоги снимка и журнала — bin/corecrm);
+# кэша байткода не пишет (`PYTHONDONTWRITEBYTECODE=1` выше). Сид пишет манифест
+# якорей по относительному пути — обёртка запускает его в /tmp (`bin/corecrm seed`).
+# Гейт — tests/integration/test_image_code_ownership.py (владельцы в собранном образе).
+RUN chmod 0755 /usr/local/bin/corecrm-entrypoint /usr/local/bin/corecrm-volumes-init \
+ && useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin corecrm \
+ && find /app ! -type l \( -perm /022 -o ! -perm -444 -o -type d ! -perm -555 \) \
+        -exec chmod a+rX,go-w {} +
+
+USER corecrm
+
+ENTRYPOINT ["/usr/local/bin/corecrm-entrypoint"]
+# Умолчание безобидное: без явной команды контейнер печатает свою идентичность
+# и выходит, а не поднимает сервер на неизвестной конфигурации.
+CMD ["corecrm", "version"]

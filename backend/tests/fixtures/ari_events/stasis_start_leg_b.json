@@ -1,0 +1,34 @@
+{
+  "type": "StasisStart",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T10:04:13.916+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "args": [],
+  "channel": {
+    "id": "1773572651.4418",
+    "name": "PJSIP/desk-204-00000a42",
+    "state": "Up",
+    "protocol_id": "9f2c41e0-0002@pbx.invalid",
+    "caller": {
+      "name": "",
+      "number": "204"
+    },
+    "connected": {
+      "name": "",
+      "number": "+74999999101"
+    },
+    "accountcode": "",
+    "dialplan": {
+      "context": "internal-desks",
+      "exten": "204",
+      "priority": 1,
+      "app_name": "Stasis",
+      "app_data": "telephony-fixture-app"
+    },
+    "creationtime": "2026-03-12T10:04:13.905+0300",
+    "language": "ru",
+    "channelvars": {
+      "CHANNEL(linkedid)": "1773572651.4417"
+    }
+  }
+}

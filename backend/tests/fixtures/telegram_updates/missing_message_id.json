@@ -1,0 +1,9 @@
+{
+  "update_id": 870123464,
+  "message": {
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat": {"id": 501234567, "first_name": "Ирина", "type": "private"},
+    "date": 1757321900,
+    "text": "Сообщение без идентификатора."
+  }
+}

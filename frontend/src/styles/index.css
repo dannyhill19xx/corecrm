@@ -1,0 +1,258 @@
+@import 'tailwindcss';
+
+/* Тема переключается классом на <html>, а не media-запросом: переключатель тем
+   должен быть у пользователя, а не у операционной системы. */
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------------
+   Шрифты — самохостом.
+
+   Контур заказчика on-prem, и «данные не покидают контур» означает в том числе
+   ноль исходящих запросов с рабочей станции оператора. <link> на Google Fonts —
+   дефект того же класса, что вендоренная копия движка. Лицензии обоих семейств
+   (SIL OFL 1.1) лежат рядом с woff2.
+--------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/fonts/onest-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/fonts/onest-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../assets/fonts/jetbrains-mono-cyrillic-400-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../assets/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* ---------------------------------------------------------------------------
+   Цвет. Редизайн «Метро» (2026-12): светлая тема по умолчанию, лиловая гамма.
+
+   Два слоя. Роли (фон, текст, акцент, деструктив) — как раньше, компоненты
+   берут токен, а не цвет. Плюс ЛИНИИ разделов: у каждого пункта навигации свой
+   цвет, как у линии метро, — человек узнаёт раздел до того, как прочтёт
+   подпись. Линии подобраны так, что ближайшая пара отличается на ΔE2000 ≥ 17
+   и все держат 3:1 к фону (WCAG 1.4.11 для небуквенных элементов).
+
+   Акцент по-прежнему переопределяется темой контура (носители заказчика ниже):
+   серверная функция «акцент заказчика» не тронута, лиловый — лишь умолчание.
+--------------------------------------------------------------------------- */
+:root {
+  /* Светлая тема — дефолт продукта */
+  --background: #f3f4f6;
+  --card: #ffffff;
+  --raised: #ffffff;
+  --muted: #f0f1f4;
+  /* Фон записи класса derived и всего, что сделал агент: тон маршрута. */
+  --surface-derived: #f4f1fc;
+  --border: #e3e5ea;
+  --border-strong: #d5d8df;
+  --foreground: #15171c;
+  --muted-foreground: #5e6474;
+  --accent: var(--tenant-accent-light, #5a3bc6);
+  --accent-foreground: var(--tenant-accent-foreground-light, #ffffff);
+  --destructive: #c8281e;
+  --destructive-foreground: #ffffff;
+  --ring: var(--accent);
+
+  /* Маршрут дня: мягкая лаванда, станции глубоким фиолетовым. */
+  --route: #e8e0fc;
+  --route-ink: #4a3a73;
+  --route-strong: #5b3fb8;
+  --route-strong-foreground: #ffffff;
+  /* Маркер цитаты в источнике и сноски ответа. */
+  --mark: #dccfff;
+  --mark-chip: #eee8fd;
+  --mark-chip-foreground: #4a2c91;
+
+  /* Линии разделов. */
+  --line-activity: #5a3bc6;
+  --line-clients: #1f7fd8;
+  --line-deals: #ea6478;
+  --line-deals-soft: #fbe6ee;
+  --line-deals-ink: #8e2149;
+  --line-triage: #7a1d47;
+  --line-tasks: #c564da;
+  --line-reports: #1e2a63;
+  --line-settings: #8d93a3;
+
+  --radius: 12px;
+}
+
+.dark {
+  --background: #16161d;
+  --card: #1e1e27;
+  --raised: #252530;
+  --muted: #2a2a36;
+  --surface-derived: #221d33;
+  --border: oklch(1 0 0 / 9%);
+  --border-strong: oklch(1 0 0 / 16%);
+  --foreground: #f2f2f7;
+  --muted-foreground: #a9abb8;
+  --accent: var(--tenant-accent-dark, #a893f5);
+  --accent-foreground: var(--tenant-accent-foreground-dark, #15171c);
+  --destructive: #f07068;
+  --destructive-foreground: #15171c;
+  --ring: var(--accent);
+
+  --route: #2b2342;
+  --route-ink: #d9ceff;
+  --route-strong: #a893f5;
+  --route-strong-foreground: #15171c;
+  --mark: #4a3a7a;
+  --mark-chip: #33294f;
+  --mark-chip-foreground: #d9ceff;
+
+  --line-activity: #a893f5;
+  --line-clients: #5aa7f0;
+  --line-deals: #f08aa0;
+  --line-deals-soft: #3a2430;
+  --line-deals-ink: #f6b8c6;
+  --line-triage: #d0668f;
+  --line-tasks: #d99ae8;
+  --line-reports: #8c97e6;
+  --line-settings: #8d93a3;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-muted: var(--muted);
+  --color-surface-derived: var(--surface-derived);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --color-route: var(--route);
+  --color-route-ink: var(--route-ink);
+  --color-route-strong: var(--route-strong);
+  --color-route-strong-foreground: var(--route-strong-foreground);
+  --color-mark: var(--mark);
+  --color-mark-chip: var(--mark-chip);
+  --color-mark-chip-foreground: var(--mark-chip-foreground);
+  --color-line-activity: var(--line-activity);
+  --color-line-clients: var(--line-clients);
+  --color-line-deals: var(--line-deals);
+  --color-line-deals-soft: var(--line-deals-soft);
+  --color-line-deals-ink: var(--line-deals-ink);
+  --color-line-triage: var(--line-triage);
+  --color-line-tasks: var(--line-tasks);
+  --color-line-reports: var(--line-reports);
+  --color-line-settings: var(--line-settings);
+}
+
+/* ---------------------------------------------------------------------------
+   Типографика: ровно четыре размера и ровно два начертания (400 и 600).
+   Line-height у Heading 1.4, а не 1.2 — русские заголовки переносятся, а у
+   кириллицы выносные (д, ц, щ, р, у) требуют воздуха.
+--------------------------------------------------------------------------- */
+@theme {
+  --font-sans: 'Onest', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-display: 30px;
+  --text-display--line-height: 36px;
+  --text-heading: 20px;
+  --text-heading--line-height: 28px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-label: 13px;
+  --text-label--line-height: 20px;
+
+  /* Шкала отступов кратно 4. */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-s: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+
+  /* Радиусы: производные от --radius 12px. md = 10px off-grid осознанно. */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Теней у карточек нет: возвышение — шаг поверхности плюс хайрлайн.
+     Тень существует ровно одна, для плавающих слоёв. */
+  --shadow-overlay: 0 16px 48px oklch(0.2 0.05 285 / 0.18);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Табличные цифры для всех чисел, дат, ИНН/КПП/ОГРН, сумм и таймстемпов.
+     Без этого колонка дат «дрожит» на каждой строке ленты. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* <mark> — лиловый маркер редизайна «Метро»: цитата в раскрытом источнике,
+     вырезка результата поиска, подсветка по координатам. Правило в базовом
+     слое, а не классом на компоненте: <mark> появляется в трёх местах, и класс,
+     который надо не забыть, забывают. Браузерный жёлтый сюда не возвращается. */
+  mark {
+    background-color: var(--color-mark);
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-mark);
+    color: var(--color-foreground);
+  }
+
+  /* Тонкие полосы прокрутки в тон интерфейса, а не браузерные по умолчанию. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}

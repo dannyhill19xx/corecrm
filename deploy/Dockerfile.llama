@@ -1,0 +1,291 @@
+# Образ `llama-server` Core CRM: llama.cpp, собранный ИЗ ИСХОДНИКОВ под профиль
+# сборки этой поставки.
+#
+# Три решения внутри, каждое закрывает конкретный отказ:
+#
+#   1. **Профиль сборки не выбирается заново.** Стадия `cpucheck` в
+#      `deploy/Dockerfile.backend` уже опросила процессор хоста сборки и положила
+#      отметку в `/etc/corecrm/build-profile`. Этот файл её ЧИТАЕТ
+#      (`COPY --from=cpucheck`), а не выводит второй ответ на тот же вопрос.
+#      Разбора процессорных флагов здесь нет и быть не должно: два ответа на один
+#      вопрос в поставке — дефект того же класса, что расхождение имени роли
+#      (D-17). Это проверяется буквой: файл не содержит ни одного обращения к
+#      источнику флагов процессора.
+#   2. **Ревизия llama.cpp припинена тегом И коммитом.** Образ, который
+#      пересобирается другим, — это невоспроизводимая поставка. Тег может
+#      переехать; sha — нет, и сборка сверяет одно с другим.
+#   3. **Готовых бинарей с чужого сервера нет.** Единственный внешний домен —
+#      официальный репозиторий `ggml-org/llama.cpp` (T-02-04-03, T-02-04-SC).
+#      Веб-интерфейс сервера выключен (`LLAMA_BUILD_UI=OFF`,
+#      `LLAMA_USE_PREBUILT_UI=OFF`) в том числе поэтому: с ним сборка тянула бы
+#      готовые ассеты с Hugging Face, то есть ещё один внешний домен, ради
+#      интерфейса, порт которого наружу не публикуется вовсе.
+#
+# Базовый образ — тот же `python:3.13-slim`, что у бэкенда (тег и digest в
+# docs/BOM.md), а не отдельный `debian:*-slim`: новый образ в поставке означал бы
+# новую строку BOM, новый digest и новую цепочку доверия. Побочная выгода —
+# healthcheck сервиса `llm` пишется тем же `python -c`, что у `api`, и не требует
+# тащить в образ `curl` или `wget`.
+
+# --------------------------------------------------------------------------
+# Аргументы объявлены ДО первого FROM: `CORECRM_PROFILE_IMAGE` подставляется в
+# сам `FROM`, а такие ARG обязаны быть глобальными.
+# --------------------------------------------------------------------------
+
+# Ревизия llama.cpp. Тег `b9976` == commit `e3546c794` — это РОВНО тот ревизион,
+# который вендорит `llama-cpp-python` 0.3.34 и на котором спайк S-verify
+# (2026-08-08) уже измерил загрузку и декодирование GigaChat3.1-10B-A1.8B
+# (arch `deepseek2` + MLA). Требуемая нижняя граница для этой архитектуры —
+# b8495 / commit 58c81f7e8; 9976 > 8495, граница пройдена, и пройдена ИЗМЕРЕНИЕМ,
+# а не сравнением номеров. Взять ревизию новее значило бы поставить в контур
+# бинарь, на котором эта модель ещё никем не проверялась, ради нуля.
+ARG LLAMA_CPP_TAG=b9976
+ARG LLAMA_CPP_COMMIT=e3546c7948e3af463d0b401e6421d5a4c2faf565
+
+# Образ, несущий отметку профиля сборки. Собирается `deploy/Dockerfile.backend`
+# (сборочная цель `skeleton` в compose.yaml), поэтому `bin/corecrm up` строит его
+# первым — см. комментарий в `bin/corecrm`. Отдельной сборкой:
+#   docker compose build skeleton && docker build -f deploy/Dockerfile.llama .
+ARG CORECRM_PROFILE_IMAGE=corecrm-backend:local
+
+# ------------------------------------------------------------- cpucheck --------
+# Единственный источник правды о профиле. Здесь НЕТ ни одного решения — только
+# готовая отметка, положенная стадией `cpucheck` образа бэкенда.
+FROM ${CORECRM_PROFILE_IMAGE} AS cpucheck
+
+# ------------------------------------------------------------------ src --------
+# Тулчейн + припиненный checkout — ОБЩИЙ предок стадий `build` (llama-server
+# контура) и `validator-build` (CI-валидатор GBNF). Выделен отдельной стадией
+# намеренно: валидатору не нужен ни профиль cpucheck, ни компиляция
+# llama-server — а компиляция `-j nproc` на целевой машине с чужими контурами
+# в VM воспроизводимо роняла buildkit (EOF на ~72%, MemAvailable 1.5 ГиБ из
+# 7.5). Сверка тег↔sha происходит ЗДЕСЬ — оба потребителя наследуют ровно один
+# checkout, второй ревизии не существует по построению.
+FROM python:3.13-slim AS src
+
+ARG LLAMA_CPP_TAG
+ARG LLAMA_CPP_COMMIT
+
+# Тулчейн C++ — единственная зависимость этой фазы без запасного пути
+# (assumption A3 исследования, «высокий риск, блокирует исполнение»). Если этот
+# слой не собирается, план останавливается и сообщает это находкой; обходить
+# сборку готовым бинарём нельзя.
+RUN set -eu; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        git \
+        ca-certificates; \
+    rm -rf /var/lib/apt/lists/*; \
+    cc --version; \
+    cmake --version
+
+WORKDIR /src
+
+# Тег И коммит. Тег читаем человеком и попадает в docs/BOM.md; sha неподвижен и
+# сверяется здесь же — ДО того, как из дерева что-либо соберут. Переехавший тег
+# обязан ронять сборку, а не тихо привозить другой код. Ни одна ветка репозитория
+# здесь не упоминается: сборка «с последнего» — это невоспроизводимая поставка.
+RUN set -eu; \
+    git init -q .; \
+    git remote add origin https://github.com/ggml-org/llama.cpp.git; \
+    git fetch -q --depth 1 origin "refs/tags/${LLAMA_CPP_TAG}:refs/tags/${LLAMA_CPP_TAG}"; \
+    got="$(git rev-parse "refs/tags/${LLAMA_CPP_TAG}^{commit}")"; \
+    if [ "$got" != "${LLAMA_CPP_COMMIT}" ]; then \
+        echo "FATAL: тег ${LLAMA_CPP_TAG} указывает на ${got}," >&2; \
+        echo "       а поставка припинена к ${LLAMA_CPP_COMMIT}." >&2; \
+        echo "       Это не расхождение версий, это подмена ревизии (T-02-04-03)." >&2; \
+        exit 78; \
+    fi; \
+    git checkout -q "refs/tags/${LLAMA_CPP_TAG}"; \
+    echo "llama.cpp: ${LLAMA_CPP_TAG} = ${got}"
+
+# ---------------------------------------------------------------- build --------
+FROM src AS build
+
+# Отметка приезжает в сборку ЦЕЛИКОМ, а не одним полем: причина выбора
+# (`reason`, `forced`, `flags_source`) нужна в логе сборки, иначе «почему здесь
+# avx2» придётся выяснять заново.
+COPY --from=cpucheck /etc/corecrm/build-profile /build-profile
+
+# Профиль читается из отметки и превращается в флаги компиляции — здесь и больше
+# нигде. `avx512` -> `-DGGML_NATIVE=ON` (то есть `-march=native` на хосте, чей
+# процессор отметка и описывает); `avx2` -> явный набор, чтобы бинарь оставался
+# переносимым между машинами одного профиля.
+RUN set -eu; \
+    profile="$(sed -n 's/^profile=//p' /build-profile)"; \
+    reason="$(sed -n 's/^reason=//p' /build-profile)"; \
+    if [ -z "$profile" ]; then \
+        echo "FATAL: в отметке /build-profile нет поля profile." >&2; \
+        echo "       Образ llama.cpp не выбирает профиль сам — он его читает (D-17)." >&2; \
+        exit 78; \
+    fi; \
+    case "$profile" in \
+      avx512) cpu_flags="-DGGML_NATIVE=ON" ;; \
+      avx2)   cpu_flags="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON" ;; \
+      *) \
+        echo "FATAL: отметка сообщает профиль '${profile}', а их два: avx512|avx2." >&2; \
+        echo "       Догадываться о флагах компиляции по неизвестному имени нельзя." >&2; \
+        exit 78 ;; \
+    esac; \
+    echo "llama.cpp: профиль '${profile}' прочитан из отметки${reason:+ (${reason})}"; \
+    echo "llama.cpp: флаги ${cpu_flags}"; \
+    cmake -S . -B build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_CURL=OFF \
+        -DLLAMA_BUILD_UI=OFF \
+        -DLLAMA_USE_PREBUILT_UI=OFF \
+        ${cpu_flags}; \
+    cmake --build build --config Release -j "$(nproc)" \
+        --target llama-server llama-bench; \
+    ./build/bin/llama-server --version
+
+# ------------------------------------------------------- validator-build --------
+# GBNF-валидатор для CI-конвейера грамматик команд (SC3 фазы 4, D-11).
+#
+# Три факта, без которых этой стадией нельзя пользоваться правильно:
+#
+#   1. **Инструмент — преемник `llama-gbnf-validator`.** Бинаря с именем из
+#      CLAUDE.md/STACK.md на этой ревизии БОЛЬШЕ НЕТ: он переехал в
+#      `tests/test-gbnf-validator.cpp` и собирается таргетом
+#      `test-gbnf-validator` только при `-DLLAMA_BUILD_TESTS=ON`
+#      (`deploy/Dockerfile.worker` ставит OFF — оттуда его не достать).
+#   2. **Exit code лжёт.** На НЕвалидном входе бинарь печатает
+#      «Input string is invalid according to the grammar.» и возвращает 0;
+#      ненулевой код — только нечитаемый файл или несобравшаяся грамматика
+#      («Failed to initialize llama_grammar»). Потребитель обязан парсить
+#      stdout на точные строки, а не смотреть на код возврата.
+#   3. **Версия — ЕДИНСТВЕННОЕ объявление ARG выше.** Стадия наследует checkout
+#      стадии `src` (сверка тег↔sha уже случилась ДО неё); второго числа
+#      ревизии в этом файле не появилось.
+#
+# Обе стадии стоят ДО `runtime` намеренно: дефолтная цель сборки — ПОСЛЕДНЯЯ
+# стадия файла, и при buildkit невостребованные стадии не собираются вовсе,
+# поэтому продуктовая сборка образа `llm` этой вставкой не затронута.
+# Наследование от `src`, а не от `build` — тоже решение, а не случайность:
+# `--target validator` не компилирует llama-server вовсе (валидатору он не
+# нужен), а значит не требует ни образа cpucheck, ни выживания `-j nproc`
+# на машине, где VM уже занята чужими контурами.
+FROM src AS validator-build
+
+# Отдельное build-дерево с `-DGGML_NATIVE=OFF`: валидатор проверяет грамматики,
+# его производительность не важна, поэтому профиль cpucheck ему не нужен —
+# бинарь собирается ПЕРЕНОСИМЫМ и не зависит от процессора хоста сборки.
+# UI-флаги выключены по той же причине, что в стадии `build`: единственный
+# внешний домен сборки — официальный репозиторий llama.cpp, и точка.
+#
+# `-j 1` — не осторожность, а ИЗМЕРЕНИЕ на целевой машине: при `-j 8`
+# (nproc VM) параллельные g++ на тяжёлых единицах трансляции дважды роняли
+# buildkit одинаковым EOF на ~72% при MemAvailable 1.5 ГиБ (чужие контуры,
+# SwapFree=0). Производительность валидатора не важна (см. выше), сборка
+# редкая (только при смене ревизии) — переживаемость дороже минут.
+RUN set -eu; \
+    cmake -S . -B build-tests \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DLLAMA_BUILD_TESTS=ON \
+        -DLLAMA_CURL=OFF \
+        -DLLAMA_BUILD_UI=OFF \
+        -DLLAMA_USE_PREBUILT_UI=OFF \
+        -DGGML_NATIVE=OFF; \
+    cmake --build build-tests --config Release -j 1 \
+        --target test-gbnf-validator; \
+    printf 'root ::= "ok"\n' > /tmp/probe.gbnf; \
+    printf 'ok' > /tmp/probe.sample; \
+    out="$(./build-tests/bin/test-gbnf-validator /tmp/probe.gbnf /tmp/probe.sample)"; \
+    case "$out" in \
+      *"Input string is valid according to the grammar."*) \
+        echo "validator: пробная грамматика принята — бинарь жив и оракул stdout совпал";; \
+      *) \
+        echo "FATAL: пробная грамматика не принята — оракул stdout не совпал (см. факт 2 выше)." >&2; \
+        echo "$out" >&2; \
+        exit 78;; \
+    esac
+
+# ------------------------------------------------------------- validator -------
+# Лёгкий образ с одним бинарём: CI-конвейер (worker/tests/test_gbnf_pipeline.py)
+# гоняет его через `docker run` — на Windows-хосте линуксовый бинарь иначе не
+# исполним. Тег образа несёт короткий sha коммита (кеш = образ, T-04-05-01).
+FROM python:3.13-slim AS validator
+
+# Bare-редекларация глобальных ARG (docker-скоупинг, тот же приём, что в
+# `runtime` ниже): значения приезжают из ЕДИНСТВЕННОГО объявления в шапке файла.
+ARG LLAMA_CPP_TAG
+ARG LLAMA_CPP_COMMIT
+
+# `libgomp1` — как в runtime: OpenMP-рантайм ggml, остальное статически
+# влинковано (`BUILD_SHARED_LIBS=OFF`).
+RUN set -eu; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgomp1; \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=validator-build /src/build-tests/bin/test-gbnf-validator /usr/local/bin/test-gbnf-validator
+
+LABEL org.opencontainers.image.title="corecrm-gbnf-validator" \
+      org.opencontainers.image.source="https://github.com/ggml-org/llama.cpp" \
+      com.corecrm.llama-cpp.tag="${LLAMA_CPP_TAG}" \
+      com.corecrm.llama-cpp.commit="${LLAMA_CPP_COMMIT}"
+
+# Не root, uid фиксирован — по образцу runtime; валидатору писать некуда.
+RUN useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin corecrm
+
+USER corecrm
+
+ENTRYPOINT ["test-gbnf-validator"]
+
+# -------------------------------------------------------------- runtime --------
+FROM python:3.13-slim AS runtime
+
+ARG LLAMA_CPP_TAG
+ARG LLAMA_CPP_COMMIT
+
+# `libgomp1` — OpenMP-рантайм ggml. Единственная библиотека сверх базового
+# образа: остальное статически влинковано (`BUILD_SHARED_LIBS=OFF`), поэтому
+# рантайм-слой не содержит ни компилятора, ни исходников llama.cpp.
+RUN set -eu; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgomp1; \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /src/build/bin/llama-server /usr/local/bin/llama-server
+# `llama-bench` едет В ПОСТАВКЕ намеренно, а не остаётся в стадии сборки.
+# Замер prefill (спайк S2) зависит от флагов компиляции, а флаги зависят от
+# процессора заказчика — значит число обязано быть перемеряемо ТАМ, тем же
+# бинарём и той же командой, а не переноситься из нашего отчёта.
+COPY --from=build /src/build/bin/llama-bench /usr/local/bin/llama-bench
+
+# ---- OPS-02: та же отметка профиля, что у образа бэкенда -----------------------
+# Копируется, а не вычисляется. Оба образа поставки отвечают на вопрос «какой
+# профиль» одним и тем же файлом, и расхождение между ними невозможно по
+# построению, а не по договорённости.
+COPY --from=cpucheck /etc/corecrm/build-profile /etc/corecrm/build-profile
+
+# `build-profile.name` — производная строка, ровно как в deploy/Dockerfile.backend.
+RUN set -eu; \
+    sed -n 's/^profile=//p' /etc/corecrm/build-profile > /etc/corecrm/build-profile.name; \
+    test -s /etc/corecrm/build-profile.name; \
+    chmod 0644 /etc/corecrm/build-profile /etc/corecrm/build-profile.name
+
+ENV CORECRM_BUILD_PROFILE_PATH=/etc/corecrm/build-profile.name
+
+# Идентичность сборки читается с образа, а не из чьей-то памяти: `docker inspect`
+# отвечает, из какой ревизии llama.cpp собран этот конкретный бинарь.
+LABEL org.opencontainers.image.title="corecrm-llm" \
+      org.opencontainers.image.source="https://github.com/ggml-org/llama.cpp" \
+      com.corecrm.llama-cpp.tag="${LLAMA_CPP_TAG}" \
+      com.corecrm.llama-cpp.commit="${LLAMA_CPP_COMMIT}"
+
+# Не root, uid фиксирован — дословно как в deploy/Dockerfile.backend. Модель
+# монтируется только на чтение, писать серверу некуда и незачем.
+RUN useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin corecrm
+
+USER corecrm
+
+ENTRYPOINT ["llama-server"]
+# Умолчание безобидное: без явной команды образ печатает свою идентичность и
+# выходит, а не поднимает сервер на неизвестной модели.
+CMD ["--version"]

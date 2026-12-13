@@ -1,0 +1,35 @@
+{
+  "type": "ChannelDestroyed",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T10:12:47.351+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "cause": 16,
+  "cause_txt": "Normal Clearing",
+  "channel": {
+    "id": "1773572651.4417",
+    "name": "PJSIP/trunk-inbound-00000a41",
+    "state": "Up",
+    "protocol_id": "9f2c41e0-0001@pbx.invalid",
+    "caller": {
+      "name": "",
+      "number": "+74999999101"
+    },
+    "connected": {
+      "name": "",
+      "number": ""
+    },
+    "accountcode": "",
+    "dialplan": {
+      "context": "inbound-calls",
+      "exten": "204",
+      "priority": 2,
+      "app_name": "Stasis",
+      "app_data": "telephony-fixture-app"
+    },
+    "creationtime": "2026-03-12T10:04:11.470+0300",
+    "language": "ru",
+    "channelvars": {
+      "CHANNEL(linkedid)": "1773572651.4417"
+    }
+  }
+}

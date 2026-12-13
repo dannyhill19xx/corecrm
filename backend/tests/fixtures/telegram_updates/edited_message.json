@@ -1,0 +1,11 @@
+{
+  "update_id": 870123459,
+  "edited_message": {
+    "message_id": 4412,
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat": {"id": 501234567, "first_name": "Ирина", "type": "private"},
+    "date": 1757320980,
+    "edit_date": 1757321500,
+    "text": "Добрый день! Уточните срок поставки по счёту 4418."
+  }
+}

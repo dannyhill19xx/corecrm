@@ -1,0 +1,10 @@
+{
+  "update_id": 870123465,
+  "message": {
+    "message_id": 4417,
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat": {"id": "@ikovaleva", "first_name": "Ирина", "type": "private"},
+    "date": 1757322000,
+    "text": "Идентификатор чата приехал строкой."
+  }
+}

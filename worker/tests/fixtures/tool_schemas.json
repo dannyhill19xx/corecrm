@@ -1,0 +1,560 @@
+[
+  {
+    "name": "client.add_note",
+    "description": "Написать заметку по клиенту: зафиксировать обстоятельство, для которого поля в карточке нет, — устную договорённость, риск, итог встречи или звонка. Если во входящем названо новое значение поля карточки — client.update_fields.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Написать заметку по клиенту: зафиксировать обстоятельство, для которого поля в карточке нет, — устную договорённость, риск, итог встречи или звонка. Если во входящем названо новое значение поля карточки — client.update_fields.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "body": {
+          "description": "Текст заметки. Попадает в ленту истории как наблюдение.",
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id",
+        "body"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "client.create",
+    "description": "Завести карточку клиента, когда письма-основания нет: перенос из старой таблицы, диктовка менеджера, отдельное юрлицо действующего заказчика. Если карточка заводится ИЗ входящего письма и это письмо надо привязать к ней тем же действием — triage.new_client.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Завести карточку клиента, когда письма-основания нет: перенос из старой таблицы, диктовка менеджера, отдельное юрлицо действующего заказчика. Если карточка заводится ИЗ входящего письма и это письмо надо привязать к ней тем же действием — triage.new_client.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "legal_name": {
+          "title": "Legal Name",
+          "type": "string"
+        },
+        "short_name": {
+          "title": "Short Name",
+          "type": "string"
+        },
+        "inn": {
+          "type": "string",
+          "title": "Inn"
+        },
+        "kpp": {
+          "type": "string",
+          "title": "Kpp"
+        },
+        "ogrn": {
+          "type": "string",
+          "title": "Ogrn"
+        },
+        "legal_address": {
+          "type": "string",
+          "title": "Legal Address"
+        },
+        "responsible_user_id": {
+          "format": "uuid",
+          "type": "string",
+          "title": "Responsible User Id"
+        }
+      },
+      "required": [
+        "client_id",
+        "legal_name",
+        "short_name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "client.set_brief",
+    "description": "Обновить блок «Коротко» карточки клиента: чем закончилось последнее взаимодействие и что делать дальше. Обе части — пересказ со ссылкой на источник.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Обновить блок «Коротко» карточки клиента: чем закончилось последнее взаимодействие и что делать дальше. Обе части — пересказ со ссылкой на источник.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "last_text": {
+          "maxLength": 200,
+          "type": "string",
+          "description": "«Что было последним»: чем закончилось последнее взаимодействие. Одной фразой.",
+          "title": "Last Text"
+        },
+        "last_event_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Запись истории клиента, из которой собрано «что было последним».",
+          "title": "Last Event Id"
+        },
+        "next_text": {
+          "maxLength": 200,
+          "type": "string",
+          "description": "«Что дальше»: следующий шаг по этому клиенту. Одной фразой.",
+          "title": "Next Text"
+        },
+        "next_task_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Задача, на которую ведёт «что дальше».",
+          "title": "Next Task Id"
+        }
+      },
+      "required": [
+        "client_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "client.update_fields",
+    "description": "Изменить реквизиты и кастомные поля карточки клиента: во входящем названо новое значение поля — legal_name (полное название), short_name (короткое название), inn (ИНН), kpp (КПП), ogrn (ОГРН), legal_address (юридический адрес) или кастомное поле тенанта из схемы. Если записать нужно обстоятельство, поля для которого в карточке нет, — client.add_note.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Изменить реквизиты и кастомные поля карточки клиента: во входящем названо новое значение поля — legal_name (полное название), short_name (короткое название), inn (ИНН), kpp (КПП), ogrn (ОГРН), legal_address (юридический адрес) или кастомное поле тенанта из схемы. Если записать нужно обстоятельство, поля для которого в карточке нет, — client.add_note.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "legal_name": {
+              "type": "string"
+            },
+            "short_name": {
+              "type": "string"
+            },
+            "inn": {
+              "type": "string"
+            },
+            "kpp": {
+              "type": "string"
+            },
+            "ogrn": {
+              "type": "string"
+            },
+            "legal_address": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Ключ поля → новое значение. Ключи ядра карточки и системные ключи кастомных полей."
+        }
+      },
+      "required": [
+        "client_id",
+        "fields"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "deal.move_stage",
+    "description": "Перенести сделку на другую стадию той же воронки — со ссылкой на наблюдённый факт из истории клиента. Перенос без ссылки агентом не собирается.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Перенести сделку на другую стадию той же воронки — со ссылкой на наблюдённый факт из истории клиента. Перенос без ссылки агентом не собирается.",
+      "properties": {
+        "deal_id": {
+          "description": "Сделка, которую переносят",
+          "format": "uuid",
+          "title": "Deal Id",
+          "type": "string"
+        },
+        "client_id": {
+          "description": "Клиент сделки — адрес строки ленты, а не приёмник",
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "to_stage_id": {
+          "description": "Целевая стадия. Живая, той же воронки; текущая стадия не принимается",
+          "format": "uuid",
+          "title": "To Stage Id",
+          "type": "string"
+        },
+        "span_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Фрагмент истории этого клиента, из которого следует перенос (наблюдённый факт: письмо, звонок, документ). ОБЯЗАТЕЛЕН для агента: переноса агента без ссылки на факт не существует",
+          "title": "Span Id"
+        }
+      },
+      "required": [
+        "deal_id",
+        "client_id",
+        "to_stage_id",
+        "span_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "document.set_field",
+    "description": "Записать факт, извлечённый из документа клиента, — со ссылкой на фрагмент. Значение без ссылки на источник не принимается.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Записать факт, извлечённый из документа клиента, — со ссылкой на фрагмент. Значение без ссылки на источник не принимается.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "document_id": {
+          "description": "Документ, из которого взято значение. Тот же, которому принадлежит фрагмент",
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "field_key": {
+          "description": "Ключ поля из закрытого перечня: contract_amount, contract_deadline, contract_parties. Подпись поля живёт на сервере и в аргумент не входит",
+          "enum": [
+            "contract_amount",
+            "contract_deadline",
+            "contract_parties"
+          ],
+          "title": "Field Key",
+          "type": "string"
+        },
+        "value": {
+          "description": "Значение в каноничной форме: сумма — числом без пробелов и знака валюты, срок — ГГГГ-ММ-ДД, прочее — текстом. Показ собирает сервер",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "span_id": {
+          "description": "Фрагмент документа, из которого значение прочитано. ОБЯЗАТЕЛЕН: поля без ссылки на источник не существует",
+          "format": "uuid",
+          "title": "Span Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id",
+        "document_id",
+        "field_key",
+        "value",
+        "span_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "email.draft",
+    "description": "Подготовить черновик письма клиенту: текст, который человек прочитает и отправит сам. Отправку письма эта команда НЕ делает — для неё есть email.send.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Подготовить черновик письма клиенту: текст, который человек прочитает и отправит сам. Отправку письма эта команда НЕ делает — для неё есть email.send.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "subject": {
+          "description": "Тема письма. Одной строкой, как в готовом письме.",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "body": {
+          "description": "Текст письма. Человек прочитает его и решит, отправлять ли.",
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id",
+        "subject",
+        "body"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "email.send",
+    "description": "Отправить письмо клиенту с подключённого ящика тенанта.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Отправить письмо клиенту с подключённого ящика тенанта.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "to_addr": {
+          "description": "Адрес получателя. Один, без display-name.",
+          "maxLength": 320,
+          "minLength": 3,
+          "title": "To Addr",
+          "type": "string"
+        },
+        "subject": {
+          "description": "Тема письма.",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "body": {
+          "description": "Текст письма. Попадает в историю клиента как наблюдение.",
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "in_reply_to_interaction_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Ответ в цепочку: References наследуются из письма этого взаимодействия.",
+          "title": "In Reply To Interaction Id"
+        }
+      },
+      "required": [
+        "client_id",
+        "to_addr",
+        "subject",
+        "body"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "task.create",
+    "description": "Поставить задачу по клиенту: что сделать, кому и к какому сроку. Задача, поставленная агентом, обязана назвать фрагмент-первоисточник.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Поставить задачу по клиенту: что сделать, кому и к какому сроку. Задача, поставленная агентом, обязана назвать фрагмент-первоисточник.",
+      "properties": {
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "Что сделать. Одной фразой, как в списке дел.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "due_at": {
+          "description": "Срок задачи. С часовым поясом.",
+          "format": "date-time",
+          "title": "Due At",
+          "type": "string"
+        },
+        "assignee_user_id": {
+          "description": "Кому поручено.",
+          "format": "uuid",
+          "title": "Assignee User Id",
+          "type": "string"
+        },
+        "span_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Фрагмент-первоисточник, из которого выросла задача. Обязателен для агента.",
+          "title": "Span Id"
+        }
+      },
+      "required": [
+        "client_id",
+        "title",
+        "due_at",
+        "assignee_user_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "task.move_stage",
+    "description": "Перенести задачу клиента на другой этап доски — сразу после названной задачи или в начало этапа. Перенос на финальный этап закрывает задачу, с него — открывает.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Перенести задачу клиента на другой этап доски — сразу после названной задачи или в начало этапа. Перенос на финальный этап закрывает задачу, с него — открывает.",
+      "properties": {
+        "client_id": {
+          "description": "Клиент задачи — адрес строки ленты, а не приёмник",
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "Задача, которую переносят",
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "to_stage_id": {
+          "description": "Целевой этап. Живой этап контура; текущий этап задачи не принимается",
+          "format": "uuid",
+          "title": "To Stage Id",
+          "type": "string"
+        },
+        "span_id": {
+          "format": "uuid",
+          "type": "string",
+          "description": "Фрагмент истории этого клиента, из которого следует перенос (наблюдённый факт). Человек с доски его не подаёт",
+          "title": "Span Id"
+        }
+      },
+      "required": [
+        "client_id",
+        "task_id",
+        "to_stage_id",
+        "span_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "triage.attach",
+    "description": "Привязать письмо и всю его цепочку к клиенту.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Привязать письмо и всю его цепочку к клиенту.\n\nЛицо задаётся ЛИБО ``contact_id`` (существующее), ЛИБО парой плоских полей\nнового лица. Поля плоские, а не вложенной моделью, намеренно: вложенная\nмодель разводит HTTP-схему и tool-схему по ``$defs``/``$ref`` (FastAPI\nвыносит подмодель в components, ``model_json_schema()`` — нет), роняя\nгарантию 3 контракта команд, а плоские схемы прескриптивно требует и\ntool-контракт агента (STACK: JSON Schema → GBNF). Предзаполнение имени\ndisplay-name'ом письма делает интерфейс (A-15) — команде приходит уже\nправленное человеком значение.",
+      "properties": {
+        "mail_message_id": {
+          "format": "uuid",
+          "title": "Mail Message Id",
+          "type": "string"
+        },
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "contact_id": {
+          "format": "uuid",
+          "type": "string",
+          "title": "Contact Id"
+        },
+        "new_contact_full_name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string",
+          "description": "Имя нового контактного лица — вместо contact_id.",
+          "title": "New Contact Full Name"
+        },
+        "new_contact_role_title": {
+          "maxLength": 500,
+          "type": "string",
+          "description": "Должность нового лица. Пустая — законное состояние (D-06).",
+          "title": "New Contact Role Title"
+        }
+      },
+      "required": [
+        "mail_message_id",
+        "client_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "triage.mark_noise",
+    "description": "Отметить письмо очереди шумом: массовая рассылка, реклама, приглашение, автоответ, уведомление сервиса — к делам клиента не относится, и из разбора его надо убрать. Если письмо по делу клиента и просто не требует ответа, шумом оно не является. Обратимо — triage.reopen.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Отметить письмо очереди шумом: массовая рассылка, реклама, приглашение, автоответ, уведомление сервиса — к делам клиента не относится, и из разбора его надо убрать. Если письмо по делу клиента и просто не требует ответа, шумом оно не является. Обратимо — triage.reopen.",
+      "properties": {
+        "mail_message_id": {
+          "format": "uuid",
+          "title": "Mail Message Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mail_message_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "triage.new_client",
+    "description": "Завести клиента ИЗ входящего письма одним действием: карточка, контактное лицо, identity адреса и привязка самого письма. Это команда для первого письма незнакомого отправителя. Если письма-основания нет и привязывать нечего — client.create.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Завести клиента ИЗ входящего письма одним действием: карточка, контактное лицо, identity адреса и привязка самого письма. Это команда для первого письма незнакомого отправителя. Если письма-основания нет и привязывать нечего — client.create.",
+      "properties": {
+        "mail_message_id": {
+          "format": "uuid",
+          "title": "Mail Message Id",
+          "type": "string"
+        },
+        "client_id": {
+          "format": "uuid",
+          "title": "Client Id",
+          "type": "string"
+        },
+        "client_name": {
+          "description": "Название клиента: и юрлицо, и короткое имя (см. докстроку модуля).",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Client Name",
+          "type": "string"
+        },
+        "contact_full_name": {
+          "description": "Имя контактного лица — identity адреса создаётся у него.",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Contact Full Name",
+          "type": "string"
+        },
+        "contact_role_title": {
+          "maxLength": 500,
+          "type": "string",
+          "description": "Должность. Пустая — законное состояние (D-06).",
+          "title": "Contact Role Title"
+        }
+      },
+      "required": [
+        "mail_message_id",
+        "client_id",
+        "client_name",
+        "contact_full_name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "triage.reopen",
+    "description": "Вернуть шумовое письмо в очередь разбора.",
+    "parameters": {
+      "additionalProperties": false,
+      "description": "Вернуть шумовое письмо в очередь разбора.",
+      "properties": {
+        "mail_message_id": {
+          "format": "uuid",
+          "title": "Mail Message Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mail_message_id"
+      ],
+      "type": "object"
+    }
+  }
+]

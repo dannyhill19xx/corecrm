@@ -1,0 +1,927 @@
+{
+  "corecrm_version": "0.6.0",
+  "history": {
+    "0.2.0": "sha256:7b61fd75ee4e23ccdf8ecc0a28b884b6d385f82ef24fa3e1a6eb030d90174853",
+    "0.3.0": "sha256:35c83a273993a11891c0430bb264019c9739137d07ea177919b4121e03cdfea7",
+    "0.4.0": "sha256:edcafbe9c66e8045576e7624b2883e6a2850278904fd0d45943b22df2437c2d1",
+    "0.5.0": "sha256:5b9403a3e001389e4b5393167a0a79c591657b8d5a945958a3a921aad479d5e4",
+    "0.6.0": "sha256:881a92cb709d3ffee668ee7c9b77145b29959885f77c7e47932a78b67c0d0d49"
+  },
+  "surface": {
+    "commands": {
+      "access.grant": {
+        "agent_required": [],
+        "capability": "access_grant:create",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "7e155af28c44de676f6f3cef3eef9bd9007b04277fded0c354d82a11b64e7c5c",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "access.revoke": {
+        "agent_required": [],
+        "capability": "access_grant:revoke",
+        "idempotency": "optional",
+        "reversibility": "compensatable",
+        "schema_sha256": "097880d9fd9d0201caade01ee074e56c71d0ca50837ec7434b90a4e0eb3984e3",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "action.revert": {
+        "agent_required": [],
+        "capability": "action:revert",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "0011c3f5dc7c950c3d9876bef24f717d5b7a380ecccbc9ae0f4149391bb2e3da",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "action.revert_chain": {
+        "agent_required": [],
+        "capability": "action:revert",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "aaab0dd885ab79265e90c5a531e0488e44ee8a469e9672398ca10e50c02091f7",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "action.revert_run": {
+        "agent_required": [],
+        "capability": "action:revert",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "9e77595493d171c2c562eb89dcb7a2cb7fa6eb739ba97bd462c4995f995adae4",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "agent.account_create": {
+        "agent_required": [],
+        "capability": "user:create",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "e49c954a4345de4aeedf9f6100252468d29bac28b91398a749374cf78fd62b58",
+        "subject_kind": "user",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "agent.feed_triage": {
+        "agent_required": [],
+        "capability": "agent_feed:triage",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "35bebf3e94a5b0ace15de057d150651b51391fde5b27206b27fad51fd34135e7",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "agent.feedback": {
+        "agent_required": [],
+        "capability": "agent_feedback:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "d1bc5281de00fbf4fa696daf5bb46a5542ef511ad413da8c4ff3682d3cbeec24",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "agent.policy_set": {
+        "agent_required": [],
+        "capability": "agent_policy:update",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "2d80313931a96c771d9d0153e5d937cc247459311d436b9872f05d1bbb1c93b0",
+        "subject_kind": "agent_policy",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "agent.propose": {
+        "agent_required": [],
+        "capability": "agent_run:record",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "5e1725bdc3733ff176ed821c93de8a21cdb2ff50b48fe0fc3c64a8670e8bae93",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent"
+        ]
+      },
+      "call.attach_recording": {
+        "agent_required": [],
+        "capability": "call:update",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "a081d7e642da173d2fae4fed1e4b5f86046599eb961bb201e9ec655a56ca3db0",
+        "subject_kind": "call",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "client.add_note": {
+        "agent_required": [],
+        "capability": "note:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "bf649ab1c7f3cec5decf3d67778791e0c3165853d3ed57d598a7680c65881139",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "client.create": {
+        "agent_required": [],
+        "capability": "client:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "69010f3bc384cac99ebe0360b8eec7b6c25801739b255064b2cbd15f1f7fb3dc",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "client.delete": {
+        "agent_required": [],
+        "capability": "client:delete",
+        "idempotency": "optional",
+        "reversibility": "compensatable",
+        "schema_sha256": "fd06b5d938de49dce4d197cbbedd885ca1b300b9f0993f3b63e16255d096d4ef",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "client.merge": {
+        "agent_required": [],
+        "capability": "client:merge",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "0ce9eea94fb254de7d9b09ed4707fc17795a5ae481d611351d53831bd2889833",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "client.not_duplicate": {
+        "agent_required": [],
+        "capability": "client:dismiss_duplicate",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "da8c6373cbe259562207e921857972ba449c8cb6ef510f05f92cab7c08d2c2c3",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "client.set_brief": {
+        "agent_required": [],
+        "capability": "client:update",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "396b70dae6bef05968c42c3a2c4d99c2533036eb945dba03e1e2e78c9d79329c",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "client.set_responsible": {
+        "agent_required": [],
+        "capability": "client:update",
+        "idempotency": "optional",
+        "reversibility": "reversible",
+        "schema_sha256": "6d09b949a9638859f36a3ba71799bb4724d7487ba972fb3284016c72bcb90420",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "client.update_fields": {
+        "agent_required": [],
+        "capability": "client:update",
+        "idempotency": "optional",
+        "reversibility": "reversible",
+        "schema_sha256": "775d0b13a9f51a32796695399d30fcb66a2cf37d2f70e1dbb0dae6a98e299495",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "custom_field.archive": {
+        "agent_required": [],
+        "capability": "custom_field:archive",
+        "idempotency": "optional",
+        "reversibility": "reversible",
+        "schema_sha256": "b4f5289178e175cd192e2ba599fe9d4c7a81d025046ff375b6d1ad5975ec6365",
+        "subject_kind": "custom_field",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "custom_field.create": {
+        "agent_required": [],
+        "capability": "custom_field:create",
+        "idempotency": "optional",
+        "reversibility": "compensatable",
+        "schema_sha256": "63e6d8fa5b09e16339925149579676ec54a78a8f2614c478f69a5327af1cd3e7",
+        "subject_kind": "custom_field",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "deal.create": {
+        "agent_required": [],
+        "capability": "deal:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "b0d489c3913965475a5a94989d49fef9e22e0f01a916e04fd91987e07378f7e6",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "deal.move_stage": {
+        "agent_required": [
+          "span_id"
+        ],
+        "capability": "deal:move_stage",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "75623a941e79259075658c14551142d7705127b825d64ad6d347081cbcc5d541",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "deal.update": {
+        "agent_required": [],
+        "capability": "deal:update",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "503fc842a7d44066181c656a26d2f7d04ab9c825a7b15f33e3fa9193263cb865",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "digest.send": {
+        "agent_required": [],
+        "capability": "digest:send",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "ae880c6b8ed333a22bc6087088d6abec42be83688645dea9b2310307086fab4a",
+        "subject_kind": "user",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "document.attach": {
+        "agent_required": [],
+        "capability": "document:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "7d7450d5095f2a9730ff2280f8bd9d4b8f9d1e766383a26031af5ff4fcc42623",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "document.set_field": {
+        "agent_required": [],
+        "capability": "document:update",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "fdb65db15ada4ad3e80bb6fee405110fb902aec95fb9df8f6bb7626bf0b7feaa",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "email.draft": {
+        "agent_required": [],
+        "capability": "email:draft",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "ebde01339b542b06b53fa8c7b3a55653b7e43381ba3c434ad8d9b7fb068b1aad",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "email.send": {
+        "agent_required": [],
+        "capability": "email:send",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "48fae3b0dfd97e3265376253b3b54109fc391b522f4d382237a549bcffbebafa",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "import.apply": {
+        "agent_required": [],
+        "capability": "client:import",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "c7667337435f265fecb914e04e9c28a5c4b255e0ebf5ccaf983ace6b9e6d1acf",
+        "subject_kind": "import_batch",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "import.preview": {
+        "agent_required": [],
+        "capability": "client:import",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "2f3b786a6496c0287c370a269c86a078e91aa3cee84a00c5e0d62306fcdb1527",
+        "subject_kind": "import_batch",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "pipeline.create": {
+        "agent_required": [],
+        "capability": "pipeline:create",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "063ae0f9f6f71d56f11930844435bbafaaf4797a0502a6f0e2b38ba919ed1626",
+        "subject_kind": "pipeline",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "stage.archive": {
+        "agent_required": [],
+        "capability": "stage:archive",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "d51fd8be54d42c47a0cb0eb9858279092a7757772b4a15b808299456617a578a",
+        "subject_kind": "stage",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "stage.create": {
+        "agent_required": [],
+        "capability": "stage:create",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "4dc848b5719a555e61017bc87883f963170116b07e25df525861edccf5cce4e9",
+        "subject_kind": "stage",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "stage.reorder": {
+        "agent_required": [],
+        "capability": "stage:reorder",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "571f8232c3b076a067202fbd46c69ee70ea8e5cd1bea0ce1ed462f677e4c2786",
+        "subject_kind": "stage",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "task.close": {
+        "agent_required": [],
+        "capability": "task:close",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "7da78646dd5069e6ece0e9233190e51503cb952cada672ebdd7488ee852329e9",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "task.create": {
+        "agent_required": [],
+        "capability": "task:create",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "b351437aece2fe8f592a055801db99cbc3da10b435c8f26941218b66e9257bd5",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "telegram.send": {
+        "agent_required": [],
+        "capability": "messenger:send",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "647789f88397a2c344ca631f223f9abe921e2afba089d1cdd6b8aad3e368c3fd",
+        "subject_kind": "client",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "tenant.create": {
+        "agent_required": [],
+        "capability": "tenant:create",
+        "idempotency": "required",
+        "reversibility": "irreversible",
+        "schema_sha256": "775b4065b66aadc05f3f1f50bbdf0d6c28f510a21e7e6dd892ca0f131e615d7c",
+        "subject_kind": "tenant",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "tenant.set_layer": {
+        "agent_required": [],
+        "capability": "tenant:layer",
+        "idempotency": "required",
+        "reversibility": "irreversible",
+        "schema_sha256": "2faec072621445300e792b0d7f537249162a8ac5726eaff19dbfe50f59fa2498",
+        "subject_kind": "tenant",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "tenant.set_legal_class": {
+        "agent_required": [],
+        "capability": "tenant:legal_class",
+        "idempotency": "required",
+        "reversibility": "irreversible",
+        "schema_sha256": "fdff3e80a5ed9e0f9d331cf2b01f1997f909f6f8a08aac6f8afd04fa71b904cd",
+        "subject_kind": "tenant",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "tenant.set_telephony": {
+        "agent_required": [],
+        "capability": "tenant:telephony",
+        "idempotency": "required",
+        "reversibility": "irreversible",
+        "schema_sha256": "5506d17d5373b00e13fffacce4335c9326e6b87debbd2d93279cbed922b8e8d9",
+        "subject_kind": "tenant",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "tenant.set_theme": {
+        "agent_required": [],
+        "capability": "tenant:theme",
+        "idempotency": "required",
+        "reversibility": "irreversible",
+        "schema_sha256": "ca7706b9c5b2d5c4038f29ea95eeafc4002d6c76189eaa2ffbf90014a7799677",
+        "subject_kind": "tenant",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "triage.attach": {
+        "agent_required": [],
+        "capability": "triage:resolve",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "d44668e656c10a5b01fc6ab59848faa003ddad4c2cfecd5ef7db177e67b847b9",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "triage.mark_noise": {
+        "agent_required": [],
+        "capability": "triage:resolve",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "370391b1c6354400c83d3e8f85dd7040b34915800621c1ab6ca6a716dcc46194",
+        "subject_kind": "mail_message",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "triage.new_client": {
+        "agent_required": [],
+        "capability": "triage:resolve",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "e8524198db81834280a0ad73fd774951a183f96c347ccef0bd33b37c04152e3f",
+        "subject_kind": "client",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "triage.reopen": {
+        "agent_required": [],
+        "capability": "triage:resolve",
+        "idempotency": "required",
+        "reversibility": "reversible",
+        "schema_sha256": "370391b1c6354400c83d3e8f85dd7040b34915800621c1ab6ca6a716dcc46194",
+        "subject_kind": "mail_message",
+        "surfaces": [
+          "agent",
+          "api"
+        ]
+      },
+      "user.create": {
+        "agent_required": [],
+        "capability": "user:create",
+        "idempotency": "required",
+        "reversibility": "compensatable",
+        "schema_sha256": "145cd4030e920b046e5db2d73d1190d6df516b083f6d2ac43c5ca8753ea16875",
+        "subject_kind": "user",
+        "surfaces": [
+          "api"
+        ]
+      },
+      "user.set_manager": {
+        "agent_required": [],
+        "capability": "user:update",
+        "idempotency": "optional",
+        "reversibility": "reversible",
+        "schema_sha256": "1a394c742f863fbe2e38fe6ef5114c85ffacc9d5cd613512f9687ded9b7be880",
+        "subject_kind": "user",
+        "surfaces": [
+          "api"
+        ]
+      }
+    },
+    "entry_point_groups": [
+      "core_crm.identity_canonicalize",
+      "core_crm.tools"
+    ],
+    "events": {
+      "named": {
+        "interaction.created": [
+          "action_id",
+          "actor_kind?",
+          "client_id",
+          "depth?",
+          "interaction_id"
+        ],
+        "task.overdue": [
+          "assignee_user_id",
+          "client_id",
+          "due_at",
+          "task_id",
+          "title"
+        ]
+      },
+      "per_command_payload": [
+        "action_id",
+        "actor_id",
+        "actor_kind",
+        "command",
+        "subject_id",
+        "subject_kind"
+      ],
+      "subject": "corecrm.{tenant_id}.events.{subject}"
+    },
+    "extension_points": {
+      "identity.canonicalize": {
+        "default": "exact",
+        "entry_point_group": "core_crm.identity_canonicalize",
+        "signature": "(kind: str, value: str) -> str"
+      },
+      "tools": {
+        "entry_point_group": "core_crm.tools",
+        "forbidden_imports": [
+          "asyncpg",
+          "corecrm.adapters",
+          "corecrm.seed",
+          "psycopg",
+          "psycopg2",
+          "psycopg_pool",
+          "sqlalchemy"
+        ],
+        "limit": 13
+      }
+    },
+    "layer_api": {
+      "corecrm.app.bus": {
+        "CommandContext": {
+          "fields": [
+            {
+              "annotation": "Actor",
+              "kw_only": false,
+              "name": "actor"
+            },
+            {
+              "annotation": "ActionId",
+              "kw_only": false,
+              "name": "action_id"
+            },
+            {
+              "annotation": "UnitOfWork",
+              "kw_only": false,
+              "name": "uow"
+            },
+            {
+              "annotation": "MailGateway | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "mail"
+            },
+            {
+              "annotation": "DocumentStore | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "documents"
+            },
+            {
+              "annotation": "ImportRowReader | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "imports"
+            },
+            {
+              "annotation": "PasswordHasher | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "passwords"
+            }
+          ],
+          "frozen": true,
+          "kind": "dataclass"
+        },
+        "CommandRejected": {
+          "bases": [
+            "builtins.Exception"
+          ],
+          "kind": "exception"
+        },
+        "Handler": {
+          "kind": "type_alias",
+          "value": "Callable[[Any, CommandContext], Awaitable[FeedFacts | None]]"
+        },
+        "SubjectNotFound": {
+          "bases": [
+            "corecrm.app.commands.base.CommandRejected"
+          ],
+          "kind": "exception"
+        },
+        "handles": {
+          "kind": "function",
+          "signature": "[CommandT: Command](command: type[CommandT]) -> Callable[[Handler], Handler]"
+        }
+      },
+      "corecrm.app.commands.action_revert": {
+        "Compensation": {
+          "kind": "type_alias",
+          "value": "Callable[[CommandContext, RevertTarget], Awaitable[None]]"
+        },
+        "compensates": {
+          "kind": "function",
+          "signature": "[CommandT: Command](command: type[CommandT]) -> Callable[[Compensation], Compensation]"
+        }
+      },
+      "corecrm.app.commands.base": {
+        "Command": {
+          "class_vars": {
+            "Meta": "ClassVar[type[CommandMeta]]"
+          },
+          "config": {
+            "extra": "'forbid'",
+            "frozen": "True"
+          },
+          "fields": [],
+          "kind": "pydantic"
+        },
+        "CommandMeta": {
+          "attributes": [
+            {
+              "annotation": "ClassVar[str]",
+              "name": "name"
+            },
+            {
+              "annotation": "ClassVar[frozenset[str]]",
+              "name": "surfaces"
+            },
+            {
+              "annotation": "ClassVar[str]",
+              "name": "capability"
+            },
+            {
+              "annotation": "ClassVar[Subject]",
+              "name": "subject"
+            },
+            {
+              "annotation": "ClassVar[Reversibility]",
+              "name": "reversibility"
+            },
+            {
+              "annotation": "ClassVar[Authorize | None]",
+              "name": "authorize"
+            },
+            {
+              "annotation": "ClassVar[frozenset[str]]",
+              "default": "frozenset()",
+              "name": "agent_required"
+            },
+            {
+              "annotation": "ClassVar[Idempotency]",
+              "default": "'none'",
+              "name": "idempotency"
+            },
+            {
+              "annotation": "ClassVar[FeedSpec]",
+              "default": "FeedSpec(source_kind='action', record_class=<RecordClass.OBSERVED: 'observed'>)",
+              "name": "feed"
+            },
+            {
+              "annotation": "ClassVar[str | None]",
+              "default": "None",
+              "name": "action_label"
+            },
+            {
+              "annotation": "ClassVar[str | None]",
+              "default": "None",
+              "name": "feed_label"
+            }
+          ],
+          "init": "() -> None",
+          "kind": "class"
+        },
+        "FeedFacts": {
+          "fields": [
+            {
+              "annotation": "str",
+              "kw_only": false,
+              "name": "title"
+            },
+            {
+              "annotation": "str | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "body"
+            },
+            {
+              "annotation": "Mapping[str, Any]",
+              "default_factory": "builtins.dict",
+              "kw_only": false,
+              "name": "payload"
+            },
+            {
+              "annotation": "uuid.UUID | None",
+              "default": "None",
+              "kw_only": false,
+              "name": "source_id"
+            }
+          ],
+          "frozen": true,
+          "kind": "dataclass"
+        },
+        "Idempotency": {
+          "kind": "type_alias",
+          "value": "Literal['required', 'optional', 'none']"
+        },
+        "Reversibility": {
+          "base": "enum.StrEnum",
+          "kind": "enum",
+          "members": {
+            "COMPENSATABLE": "compensatable",
+            "IRREVERSIBLE": "irreversible",
+            "REVERSIBLE": "reversible"
+          }
+        },
+        "Subject": {
+          "fields": [
+            {
+              "annotation": "str",
+              "kw_only": false,
+              "name": "kind"
+            },
+            {
+              "annotation": "str",
+              "kw_only": false,
+              "name": "field"
+            }
+          ],
+          "frozen": true,
+          "kind": "dataclass"
+        },
+        "register": {
+          "kind": "function",
+          "signature": "[CommandT: Command](command: type[CommandT]) -> type[CommandT]"
+        }
+      },
+      "corecrm.app.ports": {
+        "IdentityCanonicalizer": {
+          "kind": "protocol",
+          "methods": {
+            "__call__": "(kind: str, value: str) -> str"
+          }
+        },
+        "UnitOfWork": {
+          "kind": "protocol",
+          "methods": {
+            "execute": "async (query: LiteralString, params: Sequence[Any] | Mapping[str, Any] | None = None, /) -> Any"
+          }
+        }
+      },
+      "corecrm.app.queries.revert_conflict": {
+        "RevertTarget": {
+          "class_vars": {},
+          "config": {
+            "frozen": "True"
+          },
+          "fields": [
+            {
+              "annotation": "int",
+              "name": "action_id",
+              "required": true
+            },
+            {
+              "annotation": "str",
+              "name": "command",
+              "required": true
+            },
+            {
+              "annotation": "str | None",
+              "name": "subject_kind",
+              "required": true
+            },
+            {
+              "annotation": "uuid.UUID | None",
+              "name": "subject_id",
+              "required": true
+            },
+            {
+              "annotation": "str | None",
+              "name": "reversibility",
+              "required": true
+            },
+            {
+              "annotation": "str",
+              "name": "outcome",
+              "required": true
+            },
+            {
+              "annotation": "int | None",
+              "name": "undone_by",
+              "required": true
+            },
+            {
+              "annotation": "bool",
+              "name": "subject_visible",
+              "required": true
+            }
+          ],
+          "kind": "pydantic"
+        }
+      }
+    },
+    "schema": {
+      "driver": "psycopg[binary,pool]==3.3.*",
+      "head": "0051_messenger_sender_match_key"
+    },
+    "tenant_config": {
+      "agent_policy": "table",
+      "agent_policy.default_mode": "string",
+      "agent_policy.paused": "boolean",
+      "agent_policy.rules": "string table",
+      "layer": "table",
+      "layer.identity_canonicalize": "string",
+      "layer.tools": "string array",
+      "pipeline": "table",
+      "pipeline.stages": "string array",
+      "regulated_41fz": "boolean",
+      "telephony": "table",
+      "telephony.keep_copy_on_pbx": "boolean",
+      "telephony.notice_text": "string",
+      "telephony.pbx_app": "string",
+      "telephony.pbx_host": "string",
+      "telephony.pbx_password_file": "string",
+      "telephony.pbx_port": "integer",
+      "telephony.pbx_username": "string",
+      "telephony.retention_days": "integer",
+      "theme": "table",
+      "theme.dark": "table",
+      "theme.dark.accent": "string",
+      "theme.dark.accent_foreground": "string",
+      "theme.light": "table",
+      "theme.light.accent": "string",
+      "theme.light.accent_foreground": "string",
+      "theme.logo": "string",
+      "theme.reset": "boolean"
+    }
+  }
+}

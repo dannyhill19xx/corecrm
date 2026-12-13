@@ -1,0 +1,35 @@
+{
+  "type": "ChannelDestroyed",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T14:03:52.771+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "cause": 19,
+  "cause_txt": "User alerting, no answer",
+  "channel": {
+    "id": "1773589412.6644",
+    "name": "PJSIP/desk-207-00000c04",
+    "state": "Ringing",
+    "protocol_id": "9f2c41e0-0021@pbx.invalid",
+    "caller": {
+      "name": "",
+      "number": "207"
+    },
+    "connected": {
+      "name": "",
+      "number": ""
+    },
+    "accountcode": "",
+    "dialplan": {
+      "context": "internal-desks",
+      "exten": "207",
+      "priority": 1,
+      "app_name": "Stasis",
+      "app_data": "telephony-fixture-app"
+    },
+    "creationtime": "2026-03-12T14:03:22.430+0300",
+    "language": "ru",
+    "channelvars": {
+      "CHANNEL(linkedid)": "1773589402.6643"
+    }
+  }
+}

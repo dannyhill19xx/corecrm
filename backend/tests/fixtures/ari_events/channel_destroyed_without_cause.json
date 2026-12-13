@@ -1,0 +1,33 @@
+{
+  "type": "ChannelDestroyed",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T16:02:44.019+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "channel": {
+    "id": "1773596564.7390",
+    "name": "PJSIP/trunk-inbound-00000e10",
+    "state": "Ring",
+    "protocol_id": "9f2c41e0-0041@pbx.invalid",
+    "caller": {
+      "name": "",
+      "number": "+74999999101"
+    },
+    "connected": {
+      "name": "",
+      "number": ""
+    },
+    "accountcode": "",
+    "dialplan": {
+      "context": "inbound-calls",
+      "exten": "204",
+      "priority": 2,
+      "app_name": "Stasis",
+      "app_data": "telephony-fixture-app"
+    },
+    "creationtime": "2026-03-12T16:02:40.882+0300",
+    "language": "ru",
+    "channelvars": {
+      "CHANNEL(linkedid)": "1773596560.7389"
+    }
+  }
+}

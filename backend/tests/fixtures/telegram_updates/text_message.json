@@ -1,0 +1,23 @@
+{
+  "update_id": 870123456,
+  "message": {
+    "message_id": 4412,
+    "from": {
+      "id": 501234567,
+      "is_bot": false,
+      "first_name": "Ирина",
+      "last_name": "Ковалёва",
+      "username": "ikovaleva",
+      "language_code": "ru"
+    },
+    "chat": {
+      "id": 501234567,
+      "first_name": "Ирина",
+      "last_name": "Ковалёва",
+      "username": "ikovaleva",
+      "type": "private"
+    },
+    "date": 1757320980,
+    "text": "Добрый день! Уточните, пожалуйста, срок поставки по счёту 4417."
+  }
+}

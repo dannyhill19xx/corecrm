@@ -1,0 +1,35 @@
+{
+  "type": "ChannelDestroyed",
+  "application": "telephony-fixture-app",
+  "timestamp": "2026-03-12T15:41:09.208+0300",
+  "asterisk_id": "02:42:ac:11:00:02",
+  "cause": 17,
+  "cause_txt": "User busy",
+  "channel": {
+    "id": "1773595269.7102",
+    "name": "PJSIP/desk-211-00000d55",
+    "state": "Busy",
+    "protocol_id": "9f2c41e0-0031@pbx.invalid",
+    "caller": {
+      "name": "",
+      "number": "211"
+    },
+    "connected": {
+      "name": "",
+      "number": ""
+    },
+    "accountcode": "",
+    "dialplan": {
+      "context": "internal-desks",
+      "exten": "211",
+      "priority": 1,
+      "app_name": "Stasis",
+      "app_data": "telephony-fixture-app"
+    },
+    "creationtime": "2026-03-12T15:41:05.660+0300",
+    "language": "ru",
+    "channelvars": {
+      "CHANNEL(linkedid)": "1773595265.7101"
+    }
+  }
+}

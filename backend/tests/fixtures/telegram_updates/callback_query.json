@@ -1,0 +1,9 @@
+{
+  "update_id": 870123462,
+  "callback_query": {
+    "id": "4382881234567890",
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat_instance": "-1234567890123456789",
+    "data": "confirm:4417"
+  }
+}

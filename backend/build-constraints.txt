@@ -1,0 +1,35 @@
+# Ограничения сборки колеса скелета (`IN-D06` ревью фазы 12, план 12.1-04, критерий 21
+# § Phase 12.1). Читает их `uv build` в стадии build deploy/Dockerfile.backend:
+# `--build-constraints` + `--require-hashes`.
+#
+# `[build-system] requires = ["hatchling==1.33.*"]` в pyproject.toml закрепляет СЕРИЮ, а
+# не байты: без этого файла сборщик и его зависимости разрешались из PyPI заново при
+# каждой сборке образа, и две сборки одного коммита могли собрать колесо разными
+# сборщиками молча. Здесь — точная версия и sha256 каждого пакета среды сборки; замер
+# плана (uv 0.7.12): неверный хэш у hatchling — «Hash mismatch for `hatchling==1.33.0`»,
+# пакет среды сборки, которого здесь нет (pathspec вычеркнут), — «all requirements must
+# be pinned upfront», в обоих случаях код 2 и колесо не собирается.
+#
+# Перегенерация — ТОЛЬКО этой командой из backend/ (вывод заменяет всё ниже черты):
+#   echo 'hatchling==1.33.*' | uv pip compile - --generate-hashes --universal --python-version 3.13 --no-header --no-annotate
+# Сдвиг серии hatchling — правка `[build-system]` и перегенерация одним коммитом; узел
+# backend/tests/boundary/test_local_wheels.py держит версию в серии и хэш у каждой строки.
+# ----------------------------------------------------------------------------------------
+hatchling==1.33.0 \
+    --hash=sha256:415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d \
+    --hash=sha256:4c422bd4d554fcff5de5b73e9596f85e41e9f97f7e553d8f7595ecb31a627bef
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
+    --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
+pathspec==1.1.1 \
+    --hash=sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a \
+    --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
+pluggy==1.7.0 \
+    --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
+    --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
+tomlkit==0.15.3 \
+    --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1 \
+    --hash=sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81
+trove-classifiers==2026.9.21.13 \
+    --hash=sha256:0a9ebc8d4e2f3e8a22848c5258033035bec17a3012ac3fea16dbaa764489eb71 \
+    --hash=sha256:8b1ff4f9c191b1040b71c37f1e445ab99732911e3cd91de52838453a854d7a17

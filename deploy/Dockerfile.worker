@@ -1,0 +1,244 @@
+# Образ query-воркера Core CRM. Стадии по образцу `deploy/Dockerfile.backend`:
+# `build` собирает окружение из СВОЕГО лока, `runtime` несёт только его и исходники;
+# третья, `tessdata`, получает набор данных OCR (план 12.1-03, D-11-50); четвёртая,
+# `wheels`, сверяет колесо движка по содержимому (план 12.1-04, D-12-09).
+#
+# Отдельная сборка (без compose):
+#   docker build -f deploy/Dockerfile.worker -t corecrm-worker:local .
+#
+# Базовый образ — тот же `python:3.13-slim`, что у `migrate`/`api`/`llm`. Тег и
+# digest — в docs/BOM.md; новых базовых образов этот файл в поставку не добавляет.
+#
+# --------------------------------------------------------------------------
+# Стадии профиля сборки здесь НЕТ, и это решение, а не пропуск.
+#
+# `deploy/Dockerfile.llama` читает отметку `avx512|avx2`, потому что он собирает
+# `llama-server` — то, что действительно считает. Воркер модель не крутит: он
+# ходит к `llm` по HTTP, а `llama-cpp-python` нужен ему ТОЛЬКО ради
+# `make_token_counter`, который грузит GGUF с `vocab_only=True` — читается
+# словарь, ggml-ядра в этом пути не участвуют. Нативная сборка сделала бы образ
+# непереносимым ради нуля (записано отчётом спайка S2, план 02-04, и
+# docs/BOM.md). Профиль AVX-512 несёт `llama-server`, и только он.
+# --------------------------------------------------------------------------
+
+# ------------------------------------------------------------- tessdata --------
+# Набор данных Tesseract для русского — tessdata_best, ПРИПИНЕННЫЙ ДВАЖДЫ.
+#
+# «Поставить tesseract» без указания набора данных даёт ДРУГУЮ точность на
+# кириллице: пакет дистрибутива `tesseract-ocr-rus` несёт tessdata_FAST, а
+# `D-06` называет tessdata_BEST. Поэтому пакет языка не ставится вовсе, а файл
+# берётся с припиненного тега и сверяется по sha256.
+#
+# Пин двойной, и это не избыточность: тег отвечает на вопрос «какой набор»,
+# sha256 — на вопрос «тот ли файл приехал». Тег можно передвинуть, зеркало можно
+# подменить; контрольная сумма ловит оба случая, и сборка падает ГРОМКО вместо
+# тихой потери точности, которую заметили бы только на метрике скана.
+#
+# Оба числа ИЗМЕРЕНЫ, а не переписаны (2026-09-13, план 08-05): файл тега 4.1.0
+# весит 15 301 764 байта и даёт sha256 b617eb68…28d6b6 — побайтово тот же, что
+# стоит на машине разработчика. Размер сам по себе отличает tessdata_best от
+# tessdata_fast (~1 МБ), то есть пин проверяем и без сети.
+#
+# ОТДЕЛЬНАЯ СТАДИЯ И ДВА ИСТОЧНИКА (план 12.1-03, D-11-50). До плана файл качался
+# в стадии build с адреса `github.com/<организация>/tessdata_best/raw/…`, который
+# лишь перенаправляет (302) на raw.githubusercontent.com. 2026-11-08 этот хоп
+# трижды подряд ответил 504 Gateway Time-out (09:53:45Z, 09:55:20Z, 09:56:17Z), и
+# сборка воркера упала целиком, хотя файл по адресу содержимого отдавался, а его
+# sha256 закреплён: хоп ничего не проверял и мог только уронить. Теперь:
+#
+#   * адрес по умолчанию — прямой адрес СОДЕРЖИМОГО (`TESSDATA_RUS_URL`); зеркало
+#     оператора подставляется `--build-arg TESSDATA_RUS_URL=…`;
+#   * если в контексте сборки лежит `deploy/tessdata/rus.traineddata` (закрытый
+#     контур, зеркало на диске), берётся он, и сеть стадии не нужна вовсе —
+#     см. deploy/tessdata/README.md;
+#   * сверка sha256 стоит ПОСЛЕ обоих путей и вне ветвления: файл оператора
+#     проверяется тем же пином, что скачанный, и чужой файл роняет сборку.
+#
+# Стадия стоит на той же базе, что build и runtime (новых базовых образов поставка
+# не получает), и пакетов не ставит: файл качает стандартная библиотека Python
+# (модуль urllib), без apt и curl. Только так сборка с локальным файлом проходит
+# при `--network=none` — это проверяет backend/tests/integration/test_tessdata_stage.py,
+# форму стадии держит backend/tests/boundary/test_tessdata_source.py. Тайм-аут
+# сокета 60 с: зависшее соединение роняет сборку, а не держит её бесконечно.
+# ---------------------------------------------------------------------------
+FROM python:3.13-slim AS tessdata
+
+ARG TESSDATA_BEST_TAG=4.1.0
+ARG TESSDATA_RUS_SHA256=b617eb6830ffabaaa795dd87ea7fd251adfe9cf0efe05eb9a2e8128b7728d6b6
+ARG TESSDATA_RUS_URL=https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/${TESSDATA_BEST_TAG}/rus.traineddata
+
+COPY deploy/tessdata/ /tmp/tessdata-local/
+RUN set -eu; \
+    mkdir -p /opt/tessdata; \
+    if [ -f /tmp/tessdata-local/rus.traineddata ]; then \
+      cp /tmp/tessdata-local/rus.traineddata /opt/tessdata/rus.traineddata; \
+    else \
+      python -c "import socket, sys; from urllib.request import urlretrieve; socket.setdefaulttimeout(60); urlretrieve(sys.argv[1], sys.argv[2])" \
+        "${TESSDATA_RUS_URL}" /opt/tessdata/rus.traineddata; \
+    fi; \
+    echo "${TESSDATA_RUS_SHA256}  /opt/tessdata/rus.traineddata" | sha256sum -c -
+
+# --------------------------------------------------------------- wheels --------
+# Колесо движка узнаётся ПО СОДЕРЖИМОМУ, а не по имени (план 12.1-04, критерий 21
+# § Phase 12.1, D-12-09). Рядом с каждым колесом в deploy/wheels/ лежит его сумма
+# `<колесо>.sha256`, и эта стадия сверяет каталог ДО того, как его увидит uv:
+# сборочная стадия берёт колёса только отсюда (`COPY --from=wheels`), поэтому колесо
+# того же имени с другими байтами роняет сборку строкой, называющей файл, а не
+# уезжает в образ. Вторая, независимая сверка — хэш колеса в worker/uv.lock
+# (источник-путь): `uv sync --frozen` ниже отвергает чужие байты «Hash mismatch».
+#
+# Сценарий — deploy/verify-wheels.sh, тот же байтами, что едет с шаблоном слоя. Стадия
+# пакетов не ставит и в сеть не ходит: `sh` и `sha256sum` уже есть в базе прочих стадий
+# (новых базовых образов поставка не получает). Сборку стадии с подменённым колесом
+# проверяет backend/tests/integration/test_local_wheel_check.py, форму —
+# backend/tests/boundary/test_local_wheels.py.
+# ---------------------------------------------------------------------------
+FROM python:3.13-slim AS wheels
+
+COPY deploy/verify-wheels.sh /usr/local/bin/corecrm-verify-wheels
+COPY deploy/wheels/ /app/deploy/wheels/
+RUN sh /usr/local/bin/corecrm-verify-wheels /app/deploy/wheels
+
+# ---------------------------------------------------------------- build --------
+FROM python:3.13-slim AS build
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore \
+    PIP_NO_CACHE_DIR=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/worker/.venv
+
+# `llama-cpp-python` на PyPI существует ТОЛЬКО sdist'ом (проверено PyPI JSON API:
+# все 35 релизов 0.3.x). Значит компилятор нужен здесь, в стадии сборки, и
+# только здесь: в рантайм он не переезжает.
+#
+# `-DGGML_NATIVE=OFF` — ПОРТИРУЕМАЯ сборка, и это обязательная строка, а не
+# умолчание: у llama.cpp `GGML_NATIVE` по умолчанию ON, то есть без этой строки
+# образ был бы собран под инструкции ХОСТА СБОРКИ и падал бы `Illegal
+# instruction` на любой другой машине. Профиль под процессор заказчика несёт
+# `llama-server` (образ `llm`), а не счётчик словаря.
+ENV CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_OPENMP=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF"
+ENV FORCE_CMAKE=1
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends build-essential ca-certificates curl; \
+    rm -rf /var/lib/apt/lists/*
+
+# Версия uv — та же, что собирала worker/uv.lock (docs/BOM.md § Версии рантайма).
+RUN pip install "uv==0.7.12"
+
+WORKDIR /app/worker
+
+# Колесо движка ОБЯЗАНО приехать раньше манифестов: `worker/pyproject.toml`
+# объявляет источник-путь `../deploy/wheels/<колесо>`, и путь относительный —
+# раскладка `/app/worker` + `/app/deploy/wheels` повторяет раскладку репозитория
+# ровно затем, чтобы один и тот же лок работал и здесь, и на машине разработчика.
+# Каталог — из стадии `wheels`, которая его уже сверила, а не из контекста сборки.
+COPY --from=wheels /app/deploy/wheels /app/deploy/wheels
+
+# Сначала только манифесты: слой с зависимостями не пересобирается от правки кода.
+# Это важнее обычного — в этом слое компилируется llama.cpp.
+COPY worker/pyproject.toml worker/uv.lock ./
+# --frozen: лок здесь закон, а не подсказка. Разошёлся с pyproject.toml — сборка
+# обязана упасть тут, а не тихо разъехаться с тем, что тестировалось.
+RUN uv sync --frozen --no-dev --no-install-project
+
+# Теперь сам проект. README нужен, потому что pyproject объявляет его в readme=.
+COPY worker/README.md ./
+COPY worker/src ./src
+RUN uv sync --frozen --no-dev
+
+# -------------------------------------------------------------- runtime --------
+FROM python:3.13-slim AS runtime
+
+# Путь обязан совпадать с путём стадии build посимвольно: uv ставит проект
+# редактируемым, и запись внутри venv указывает на /app/worker/src буквально.
+WORKDIR /app/worker
+
+ENV PATH="/app/worker/.venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# `libgomp1` — рантайм OpenMP, с которым слинкован ggml внутри llama-cpp-python.
+# Тот же пакет и по той же причине стоит в рантайме образа `llm`. Компилятора
+# здесь нет: он остался в стадии сборки.
+# `tesseract-ocr` — БИНАРЬ ветки OCR (план 08-05). Ставится системой, потому что
+# пакетом Python он не приезжает и приехать не может: `pytesseract` есть обёртка
+# над `subprocess`, а не движок распознавания. Лицензия Apache-2.0.
+#
+# Пакет ЯЗЫКА (`tesseract-ocr-rus`) намеренно НЕ ставится: он несёт tessdata_fast,
+# а нужен tessdata_best (см. стадию tessdata). `--no-install-recommends` заодно не
+# пускает сюда `tesseract-ocr-eng`, поэтому язык в образе ровно один — русский,
+# и тихой подмены языка при распознавании произойти не может.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends libgomp1 tesseract-ocr; \
+    rm -rf /var/lib/apt/lists/*
+
+# Единственный каталог данных распознавания. Переменная объявлена ЗДЕСЬ, а не в
+# коде продукта: путь к набору данных есть свойство СРЕДЫ, и он законно разный у
+# образа (`/opt/tessdata`) и у машины разработчика (каталог установщика
+# UB-Mannheim). Захардкоженный в исходнике путь сделал бы одну из двух сред
+# неработающей, а обе они — рабочие полосы этой фазы.
+ENV TESSDATA_PREFIX=/opt/tessdata
+COPY --from=tessdata /opt/tessdata/rus.traineddata /opt/tessdata/rus.traineddata
+
+COPY --from=build /app/worker/.venv /app/worker/.venv
+
+COPY worker/pyproject.toml worker/README.md ./
+COPY worker/src ./src
+
+# ---- OPS-07: тот же профиль железа, что у бэкенда, и по НОВОЙ причине --------
+# Бэкенду профиль нужен для `corecrm preflight` (гейт железа до uvicorn).
+# Воркеру он нужен для другого: в нём припиннен `sha256` файлов весов
+# распознавания, и этот `sha256` ЕСТЬ РЕВИЗИЯ модели в версии транскрипта
+# (`corecrm_worker.stt.weights_revision`, план 09-04). Версия транскрипта без
+# ревизии весов — подпись без содержания: две расшифровки, сделанные разными
+# весами, стали бы неразличимы, а именно на их различении стоит перепрогон.
+#
+# Пересчитывать сумму на старте нельзя: файлы ветки весят 851 МиБ, и это
+# секунды на каждом подъёме процесса. Сверка принадлежит УСТАНОВКЕ весов — тот
+# же довод, по которому профиль не пересчитывает сумму GGUF языковой модели.
+COPY deploy/hardware-profile.toml /etc/corecrm/hardware-profile.toml
+
+# Точка входа — общая с бэкендом (deploy/entrypoint.sh): она превращает файл
+# секрета в PGPASSWORD. Второй скрипт с той же логикой разошёлся бы с первым в
+# тот день, когда изменится способ доставки секрета.
+COPY deploy/entrypoint.sh /usr/local/bin/corecrm-entrypoint
+
+# Не root, uid фиксирован и ОТЛИЧАЕТСЯ от uid бэкенда (10001): два сервиса с
+# одним uid неразличимы в правах на смонтированные тома, а том с весами общий.
+#
+# Код образа — за root и только на чтение (критерий 22 § Phase 12.1 распространён на образ
+# воркера поправкой координатора, D-12.1-11, план 12.1-21; форма — та же, что у бэкенда после
+# 12.1-05). Прежде здесь стоял `chown -R` всего `/app` пользователю воркера: процесс мог
+# переписать движок (`ramcrusher`), `llama_cpp` и собственный код — и в `site-packages`, и в
+# `src/` редактируемой установки, которая стоит на пути импорта (замер 12.1-05 и 12.1-21 на
+# образе 761fe1f7add3: 4579 записей под /app не за 0:0, 4576 на запись uid 10002, `.pth` в
+# site-packages создаётся, `ramcrusher`, `llama_cpp`, `corecrm_worker` переименовываются).
+# Рабочий каталог `/app/worker` — тоже код: у `python -m corecrm_worker` он первый элемент
+# пути импорта. venv приезжает `COPY --from=build` за 0:0, исходники — `COPY` за 0:0, `WORKDIR`
+# создан root'ом.
+#
+# Права — явно и только у нарушителей (`find … -exec chmod`): uv создаёт `.venv/.lock` с
+# режимом 0777, а смена атрибутов каждого файла скопировала бы весь venv в слой шага.
+#
+# Пишет процесс только в HOME (`useradd --create-home`) и /tmp: отметка готовности, временный
+# каталог разбора, временные файлы tesseract. Тома документов и весов он ЧИТАЕТ (оба
+# смонтированы только на чтение), кэша байткода не пишет (`PYTHONDONTWRITEBYTECODE=1`).
+# Гейты: backend/tests/boundary/test_backend_image.py (этот файл) и manual-узел
+# backend/tests/integration/test_image_code_ownership.py (собранный образ — окно 12.1-30).
+RUN chmod 0755 /usr/local/bin/corecrm-entrypoint \
+ && useradd --system --create-home --uid 10002 --shell /usr/sbin/nologin corecrm-worker \
+ && find /app ! -type l \( -perm /022 -o ! -perm -444 -o -type d ! -perm -555 \) \
+        -exec chmod a+rX,go-w {} +
+
+USER corecrm-worker
+
+ENTRYPOINT ["/usr/local/bin/corecrm-entrypoint"]
+# Умолчание поднимает воркер. Он строит точный счётчик токенов и ПАДАЕТ кодом
+# 78, если не построил: неопределённая единица бюджета контекста — предмет
+# D-14/D-23, а не деталь реализации (Pitfall 12, T-02-11-05).
+CMD ["python", "-m", "corecrm_worker"]

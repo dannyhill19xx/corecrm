@@ -1,0 +1,445 @@
+# Состав золотого набора «трудных» страниц (D-02). ПОРОЖДЁН
+# build_golden_pages.py — правится генератором, а не руками.
+#
+# Каждая запись описывает ОДНУ страницу: класс трудности, формат, файл,
+# номер страницы внутри файла и путь к её разметке. Состав утверждается
+# разбором этого файла (test_golden_pages_manifest.py), а не взглядом на
+# каталог: каталог показывает, что файлы есть, и молчит о том, что в них.
+#
+# Класс `table` присутствует ДВАЖДЫ по форматам — в PDF и в DOCX. Это не
+# избыточность: механизмы потери разные (Ловушка 2), и зелёный PDF ничего
+# не обещает про DOCX.
+
+generator = "build_golden_pages.py"
+
+[[page]]
+id = "table-pdf-01-p1"
+file = "files/contract-table-01.pdf"
+page = 1
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-01-p1.toml"
+
+[[page]]
+id = "table-pdf-01-p2"
+file = "files/contract-table-01.pdf"
+page = 2
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-01-p2.toml"
+
+[[page]]
+id = "table-pdf-02-p1"
+file = "files/contract-table-02.pdf"
+page = 1
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-02-p1.toml"
+
+[[page]]
+id = "table-pdf-02-p2"
+file = "files/contract-table-02.pdf"
+page = 2
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-02-p2.toml"
+
+[[page]]
+id = "table-pdf-03-p1"
+file = "files/contract-table-03.pdf"
+page = 1
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-03-p1.toml"
+
+[[page]]
+id = "table-pdf-03-p2"
+file = "files/contract-table-03.pdf"
+page = 2
+difficulty = "table"
+format = "pdf"
+markup = "markup/table-pdf-03-p2.toml"
+
+[[page]]
+id = "table-docx-01-p1"
+file = "files/contract-table-docx-01.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-01-p1.toml"
+
+[[page]]
+id = "table-docx-02-p1"
+file = "files/contract-table-docx-02.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-02-p1.toml"
+
+[[page]]
+id = "table-docx-03-p1"
+file = "files/contract-table-docx-03.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-03-p1.toml"
+
+[[page]]
+id = "table-docx-04-p1"
+file = "files/contract-table-docx-04.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-04-p1.toml"
+
+[[page]]
+id = "table-docx-05-p1"
+file = "files/contract-table-docx-05.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-05-p1.toml"
+
+[[page]]
+id = "table-docx-06-p1"
+file = "files/contract-table-docx-06.docx"
+page = 1
+difficulty = "table"
+format = "docx"
+markup = "markup/table-docx-06-p1.toml"
+
+[[page]]
+id = "two-columns-01-p1"
+file = "files/contract-two-columns-01.pdf"
+page = 1
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-01-p1.toml"
+
+[[page]]
+id = "two-columns-01-p2"
+file = "files/contract-two-columns-01.pdf"
+page = 2
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-01-p2.toml"
+
+[[page]]
+id = "two-columns-02-p1"
+file = "files/contract-two-columns-02.pdf"
+page = 1
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-02-p1.toml"
+
+[[page]]
+id = "two-columns-02-p2"
+file = "files/contract-two-columns-02.pdf"
+page = 2
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-02-p2.toml"
+
+[[page]]
+id = "two-columns-03-p1"
+file = "files/contract-two-columns-03.pdf"
+page = 1
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-03-p1.toml"
+
+[[page]]
+id = "two-columns-03-p2"
+file = "files/contract-two-columns-03.pdf"
+page = 2
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-03-p2.toml"
+
+[[page]]
+id = "two-columns-04-p1"
+file = "files/contract-two-columns-04.pdf"
+page = 1
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-04-p1.toml"
+
+[[page]]
+id = "two-columns-04-p2"
+file = "files/contract-two-columns-04.pdf"
+page = 2
+difficulty = "two_columns"
+format = "pdf"
+markup = "markup/two-columns-04-p2.toml"
+
+[[page]]
+id = "table-across-01-p1"
+file = "files/contract-table-across-01.pdf"
+page = 1
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-01-p1.toml"
+
+[[page]]
+id = "table-across-01-p2"
+file = "files/contract-table-across-01.pdf"
+page = 2
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-01-p2.toml"
+
+[[page]]
+id = "table-across-02-p1"
+file = "files/contract-table-across-02.pdf"
+page = 1
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-02-p1.toml"
+
+[[page]]
+id = "table-across-02-p2"
+file = "files/contract-table-across-02.pdf"
+page = 2
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-02-p2.toml"
+
+[[page]]
+id = "table-across-03-p1"
+file = "files/contract-table-across-03.pdf"
+page = 1
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-03-p1.toml"
+
+[[page]]
+id = "table-across-03-p2"
+file = "files/contract-table-across-03.pdf"
+page = 2
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-03-p2.toml"
+
+[[page]]
+id = "table-across-04-p1"
+file = "files/contract-table-across-04.pdf"
+page = 1
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-04-p1.toml"
+
+[[page]]
+id = "table-across-04-p2"
+file = "files/contract-table-across-04.pdf"
+page = 2
+difficulty = "table_across_pages"
+format = "pdf"
+markup = "markup/table-across-04-p2.toml"
+
+[[page]]
+id = "nested-sections-01-p1"
+file = "files/contract-nested-01.pdf"
+page = 1
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-01-p1.toml"
+
+[[page]]
+id = "nested-sections-01-p2"
+file = "files/contract-nested-01.pdf"
+page = 2
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-01-p2.toml"
+
+[[page]]
+id = "nested-sections-02-p1"
+file = "files/contract-nested-02.pdf"
+page = 1
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-02-p1.toml"
+
+[[page]]
+id = "nested-sections-02-p2"
+file = "files/contract-nested-02.pdf"
+page = 2
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-02-p2.toml"
+
+[[page]]
+id = "nested-sections-03-p1"
+file = "files/contract-nested-03.pdf"
+page = 1
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-03-p1.toml"
+
+[[page]]
+id = "nested-sections-03-p2"
+file = "files/contract-nested-03.pdf"
+page = 2
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-03-p2.toml"
+
+[[page]]
+id = "nested-sections-04-p1"
+file = "files/contract-nested-04.pdf"
+page = 1
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-04-p1.toml"
+
+[[page]]
+id = "nested-sections-04-p2"
+file = "files/contract-nested-04.pdf"
+page = 2
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-04-p2.toml"
+
+[[page]]
+id = "nested-sections-05-p1"
+file = "files/contract-nested-05.pdf"
+page = 1
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-05-p1.toml"
+
+[[page]]
+id = "nested-sections-05-p2"
+file = "files/contract-nested-05.pdf"
+page = 2
+difficulty = "nested_sections"
+format = "pdf"
+markup = "markup/nested-sections-05-p2.toml"
+
+[[page]]
+id = "scan-01-p1"
+file = "files/contract-scan-01.pdf"
+page = 1
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-01-p1.toml"
+
+[[page]]
+id = "scan-01-p2"
+file = "files/contract-scan-01.pdf"
+page = 2
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-01-p2.toml"
+
+[[page]]
+id = "scan-02-p1"
+file = "files/contract-scan-02.pdf"
+page = 1
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-02-p1.toml"
+
+[[page]]
+id = "scan-02-p2"
+file = "files/contract-scan-02.pdf"
+page = 2
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-02-p2.toml"
+
+[[page]]
+id = "scan-03-p1"
+file = "files/contract-scan-03.pdf"
+page = 1
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-03-p1.toml"
+
+[[page]]
+id = "scan-03-p2"
+file = "files/contract-scan-03.pdf"
+page = 2
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-03-p2.toml"
+
+[[page]]
+id = "scan-04-p1"
+file = "files/contract-scan-04.pdf"
+page = 1
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-04-p1.toml"
+
+[[page]]
+id = "scan-04-p2"
+file = "files/contract-scan-04.pdf"
+page = 2
+difficulty = "scan_no_text_layer"
+format = "pdf"
+markup = "markup/scan-04-p2.toml"
+
+[[page]]
+id = "stamp-01-p1"
+file = "files/contract-stamp-01.pdf"
+page = 1
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-01-p1.toml"
+
+[[page]]
+id = "stamp-01-p2"
+file = "files/contract-stamp-01.pdf"
+page = 2
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-01-p2.toml"
+
+[[page]]
+id = "stamp-02-p1"
+file = "files/contract-stamp-02.pdf"
+page = 1
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-02-p1.toml"
+
+[[page]]
+id = "stamp-02-p2"
+file = "files/contract-stamp-02.pdf"
+page = 2
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-02-p2.toml"
+
+[[page]]
+id = "stamp-03-p1"
+file = "files/contract-stamp-03.pdf"
+page = 1
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-03-p1.toml"
+
+[[page]]
+id = "stamp-03-p2"
+file = "files/contract-stamp-03.pdf"
+page = 2
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-03-p2.toml"
+
+[[page]]
+id = "stamp-04-p1"
+file = "files/contract-stamp-04.pdf"
+page = 1
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-04-p1.toml"
+
+[[page]]
+id = "stamp-04-p2"
+file = "files/contract-stamp-04.pdf"
+page = 2
+difficulty = "stamp_over_text"
+format = "pdf"
+markup = "markup/stamp-04-p2.toml"

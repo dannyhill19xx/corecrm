@@ -1,0 +1,12 @@
+{
+  "update_id": 870123460,
+  "message": {
+    "message_id": 4415,
+    "from": {"id": 501234567, "is_bot": false, "first_name": "Ирина"},
+    "chat": {"id": -1002233445566, "title": "Поставка 4417", "type": "supergroup"},
+    "date": 1757321600,
+    "new_chat_members": [
+      {"id": 700000001, "is_bot": true, "first_name": "Core CRM", "username": "corecrm_demo_bot"}
+    ]
+  }
+}
