@@ -6,11 +6,11 @@ The one thing that must always work: *any question about a customer gets an exac
 
 The AI part runs on a self-hosted engine ([RAM Crusher](https://github.com/dannyhill19xx/ram-crusher)), so long context costs nothing per token and no customer data leaves the deployment.
 
-> Status: working product skeleton, version 0.6.0. Runs locally on synthetic data only. Code comments and internal docs are in Russian; the product targets Russian-language customers.
+> Status: working product skeleton, version 0.6.0. Runs locally on synthetic data only. Code comments and internal docs are not in English yet.
 
 ## What it does
 
-- **Ask over the full history.** Hybrid retrieval (BM25 with Russian stemming + dense embeddings, reciprocal rank fusion) feeds a local LLM; every answer carries span-level links to the source message, document or call.
+- **Ask over the full history.** Hybrid retrieval (BM25 with stemming + dense embeddings, reciprocal rank fusion) feeds a local LLM; every answer carries span-level links to the source message, document or call.
 - **Background agent with write rights.** The agent uses the same command layer as the UI and the API, under explicit policies, with constrained tool calls and human escalation. It started as a read-only shadow and was given write rights step by step.
 - **Channels.** Email (IMAP ingest), Telegram, telephony with call recording and speech-to-text, documents with OCR and parsing.
 - **Deals pipeline and task board**, multi-tenancy with PostgreSQL row-level security, import and export.
@@ -20,7 +20,7 @@ The AI part runs on a self-hosted engine ([RAM Crusher](https://github.com/danny
 
 - **One model, one queue.** On CPU, concurrency adds no throughput, only a queue: time to first token went from 0.6 s at concurrency 1 to 13.5 s at concurrency 8 at the same total tokens per second. So there is a single `llama-server`, single-flight, with priority `ask > agent run > index build > speech-to-text`.
 - **The agent is a background worker by physics.** Cold prefill of the tool block was measured at about 259 s for roughly 3,000 tokens on the target hardware, so the agent never sits in the interactive path.
-- **Reranking is off.** A cross-encoder reranker dropped recall@3 from 1.00 to 0.67 on Russian text in this pipeline.
+- **Reranking is off.** A cross-encoder reranker dropped recall@3 from 1.00 to 0.67 on non-English text in this pipeline.
 - **Hardware floor is stated up front.** The target profile is 16 GB RAM, no GPU. The product does not fit in 8 GB, and the delivery profile says so (`deploy/hardware-profile.toml`).
 - **No copyleft dependencies.** The product is meant to be redistributed, so AGPL and GPL packages are rejected by a test (`backend/tests/boundary/test_forbidden_licenses.py`).
 
