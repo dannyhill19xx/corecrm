@@ -22,7 +22,7 @@ The AI part runs on a self-hosted engine ([RAM Crusher](https://github.com/danny
 - **The agent is a background worker by physics.** Cold prefill of the tool block was measured at about 259 s for roughly 3,000 tokens on the target hardware, so the agent never sits in the interactive path.
 - **Reranking is off.** A cross-encoder reranker dropped recall@3 from 1.00 to 0.67 on non-English text in this pipeline.
 - **Hardware floor is stated up front.** The target profile is 16 GB RAM, no GPU. The product does not fit in 8 GB, and the delivery profile says so (`deploy/hardware-profile.toml`).
-- **No copyleft dependencies.** The product is meant to be redistributed, so AGPL and GPL packages are rejected by a test (`backend/tests/boundary/test_forbidden_licenses.py`).
+- **No AGPL or GPL dependencies.** Core CRM itself is AGPL-3.0, but it is also offered under a commercial license, and a third-party AGPL or GPL package would rule that out. A test rejects such packages (`backend/tests/boundary/test_forbidden_licenses.py`).
 
 ## Architecture
 
@@ -65,4 +65,14 @@ Python 3, FastAPI, PostgreSQL, NATS, llama.cpp, ONNX Runtime, React, TypeScript,
 
 Daniil Fofanov ([@dannyhill19xx](https://github.com/dannyhill19xx)), with front-end design contributions by Svetlana Alieva ([@svetaalieva](https://github.com/svetaalieva)).
 
-Published as a single snapshot of a private development repository. No license is granted; all rights reserved.
+Published as a single snapshot of a private development repository.
+
+## License
+
+Copyright (C) 2026 Daniil Fofanov and contributors.
+
+Core CRM is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). See [LICENSE](LICENSE). You may run, change and redistribute it, including commercially. If you distribute it, or let users reach a modified version over a network, you must offer them the source code under the same license. The prebuilt RAM Crusher wheel in `deploy/wheels/` is covered by the same license.
+
+A commercial license without these obligations is available from the author, [@dannyhill19xx](https://github.com/dannyhill19xx).
+
+Bundled fonts (Onest, JetBrains Mono) stay under the SIL Open Font License 1.1, see `frontend/src/assets/fonts/`. Dependencies and model weights keep their own licenses.
