@@ -1,7 +1,7 @@
 """Точка входа: ``corecrm migrate | version | preflight | seed | ingest``
 ``| tgingest | tgsend | relay | sweep | importparse | channel | mailseed | agent``
 ``| docparse | transcribe``
-``| ari | serve | agent-eval | pipeline | tenant | backup | restore | storage | weights``.
+``| ari | serve | mcp | agent-eval | pipeline | tenant | backup | restore | storage | weights``.
 
 `argparse`, а не Typer: ради двадцати подкоманд заводить зависимость незачем, а
 любая зависимость в поставляемом продукте — это ещё одна лицензия, которую
@@ -9612,6 +9612,187 @@ def _cmd_weights_verify(args: argparse.Namespace) -> int:
     return _EX_WEIGHTS_MISMATCH if found else 0
 
 
+# ------------------------------------------------------------------------ mcp
+#
+# Поверхность для ВНЕШНИХ агентов (Model Context Protocol) и ключи к ней. Процесс отдельный от
+# API: контур, которому внешние агенты не нужны, его не поднимает, и порта у него нет.
+
+#: Срок ключа по умолчанию и его потолок, дней. Бессрочного ключа не бывает: забытый ключ
+#: внешнего сервиса обязан кончиться сам.
+MCP_KEY_DAYS: Final = 90
+MCP_KEY_DAYS_MAX: Final = 365
+
+MCP_EXTRA_MISSING: Final = (
+    "mcp serve: пакет mcp не установлен — поставьте экстру: uv sync --extra mcp"
+)
+
+_MCP_USER_SQL: Final = (
+    "select u.id, u.is_active, u.password_hash is not null"
+    "  from app.app_user as u"
+    " where u.tenant_id = %s and lower(u.email) = lower(%s)"
+)
+_MCP_ISSUE_SQL: Final = (
+    "insert into app.mcp_token (id, tenant_id, user_id, name, token_hash, expires_at)"
+    " values (%s, %s, %s, %s, %s, now() + make_interval(days => %s))"
+    " returning expires_at"
+)
+_MCP_LIST_SQL: Final = (
+    "select k.id, t.slug, u.email, k.name, k.expires_at, k.last_used_at,"
+    "       case when k.revoked_at is not null then 'отозван'"
+    "            when k.expires_at <= now() then 'истёк' else 'действует' end"
+    "  from app.mcp_token as k"
+    "  join app.tenant as t on t.id = k.tenant_id"
+    "  join app.app_user as u on u.tenant_id = k.tenant_id and u.id = k.user_id"
+    " where t.deleted_at is null and (%s::uuid is null or k.tenant_id = %s::uuid)"
+    " order by t.slug, u.email, k.created_at"
+)
+_MCP_REVOKE_SQL: Final = (
+    "update app.mcp_token set revoked_at = now()"
+    " where id = %s and revoked_at is null returning name"
+)
+
+
+def _cmd_mcp_serve(args: argparse.Namespace) -> int:
+    """Поднять поверхность MCP ролью приложения: те же политики видимости, что у API."""
+    try:
+        from corecrm.api.mcp_server import create_mcp_app
+    except ModuleNotFoundError as absent:
+        if absent.name != "mcp":
+            raise
+        _say_err(MCP_EXTRA_MISSING)
+        return _EX_CONFIG
+    import uvicorn
+
+    from corecrm.api import deps
+    from corecrm.logging import configure_logging
+
+    if not get_settings().database_url.strip():
+        _say_err("mcp serve: CORECRM_DATABASE_URL не задан — отвечать агенту не по чему")
+        return _EX_CONFIG
+
+    # ДО сборки: SDK ставит на корень stdlib свой обработчик, если корень пуст, и журнал процесса
+    # перестал бы быть построчным JSON. Строк доступа uvicorn нет: вызов уже пишет `mcp.call`.
+    configure_logging(libraries=True, force=True)
+    application = create_mcp_app(public_url=args.public_url, allowed_hosts=args.allowed_host)
+    server = uvicorn.Server(
+        uvicorn.Config(
+            application, host=args.host, port=args.port, log_config=None, access_log=False
+        )
+    )
+
+    async def run() -> None:
+        await deps.open_database()
+        try:
+            await server.serve()
+        finally:
+            await deps.close_database()
+
+    if sys.platform == "win32":
+        asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
+    else:
+        asyncio.run(run())
+    return 0
+
+
+def _cmd_mcp_issue(args: argparse.Namespace) -> int:
+    """Выпустить ключ внешнему агенту от имени человека контура.
+
+    Роль — владелец, как у ``channel set``: прикладной роли ``insert`` на ключи не выдан. Учётке
+    без пароля (агент контура) ключ не выпускается: наружу отвечают от имени человека. Ключ
+    печатается ОДИН раз и в журнал запуска не попадает.
+    """
+    import psycopg
+
+    from corecrm.adapters.db.pool import psycopg_dsn
+    from corecrm.adapters.security.mcp_tokens import new_mcp_token
+    from corecrm.adapters.security.sessions import token_digest
+    from corecrm.app.operator_text import echoed
+
+    if not 1 <= args.days <= MCP_KEY_DAYS_MAX:
+        _say_err(f"mcp issue: срок ключа — от 1 до {MCP_KEY_DAYS_MAX} дней")
+        return _EX_CONFIG
+    name = args.name.strip()
+    if not 1 <= len(name) <= 100:
+        _say_err("mcp issue: имя ключа — от 1 до 100 знаков: по нему ключ узнают при отзыве")
+        return _EX_CONFIG
+
+    with psycopg.connect(psycopg_dsn(_resolve_database_url(args.database_url))) as conn:
+        found = _channel_tenant(conn, args.tenant)
+        if found is None or found[2]:
+            _say_err(f"mcp issue: действующего контура «{echoed(args.tenant)}» нет")
+            return _EX_CONFIG
+        tenant_id, slug, _ = found
+        person = conn.execute(_MCP_USER_SQL, (tenant_id, args.email)).fetchone()
+        if person is None or not person[1] or not person[2]:
+            _say_err(
+                f"mcp issue: в контуре «{echoed(slug)}» нет действующего сотрудника"
+                f" «{echoed(args.email)}» с паролем — ключ не выпущен"
+            )
+            return _EX_CONFIG
+        key_id, key = uuid.uuid4(), new_mcp_token()
+        issued = conn.execute(
+            _MCP_ISSUE_SQL, (key_id, tenant_id, person[0], name, token_digest(key), args.days)
+        ).fetchone()
+        assert issued is not None
+
+    _say(f"mcp issue: ключ «{name}» · {slug} · {args.email} · до {issued[0]:%d.%m.%Y}")
+    _say(f"mcp issue:   номер для отзыва  {key_id}")
+    _say("mcp issue:   ключ показан один раз, в базе лежит только его хэш:")
+    _say(key)
+    log.info(
+        "mcp.key.issued",
+        token_id=str(key_id),
+        tenant_id=str(tenant_id),
+        user_id=str(person[0]),
+        days=args.days,
+    )
+    return 0
+
+
+def _cmd_mcp_list(args: argparse.Namespace) -> int:
+    """Какие ключи выпущены, чьи они, до какого числа и когда ими пользовались."""
+    import psycopg
+
+    from corecrm.adapters.db.pool import psycopg_dsn
+    from corecrm.app.operator_text import echoed
+
+    with psycopg.connect(psycopg_dsn(_resolve_database_url(args.database_url))) as conn:
+        tenant_id: uuid.UUID | None = None
+        if args.tenant is not None:
+            found = _channel_tenant(conn, args.tenant)
+            if found is None:
+                _say_err(f"mcp list: контура «{echoed(args.tenant)}» нет")
+                return _EX_CONFIG
+            tenant_id = found[0]
+        rows = conn.execute(_MCP_LIST_SQL, (tenant_id, tenant_id)).fetchall()
+    if not rows:
+        _say("mcp list: ни одного ключа. Выпускается `corecrm mcp issue`")
+    for key_id, slug, email, name, expires_at, used_at, state in rows:
+        used = "не использован" if used_at is None else f"использован {used_at:%d.%m.%Y %H:%M}"
+        _say(
+            f"mcp list: {key_id} · {slug} · {email} · {echoed(name)} — {state},"
+            f" до {expires_at:%d.%m.%Y}, {used}"
+        )
+    return 0
+
+
+def _cmd_mcp_revoke(args: argparse.Namespace) -> int:
+    """Отозвать ключ. Действует со следующего вызова агента: ключ проверяется на каждый."""
+    import psycopg
+
+    from corecrm.adapters.db.pool import psycopg_dsn
+    from corecrm.app.operator_text import echoed
+
+    with psycopg.connect(psycopg_dsn(_resolve_database_url(args.database_url))) as conn:
+        row = conn.execute(_MCP_REVOKE_SQL, (args.id,)).fetchone()
+    if row is None:
+        _say_err(f"mcp revoke: действующего ключа {args.id} нет")
+        return _EX_CONFIG
+    _say(f"mcp revoke: ключ «{echoed(row[0])}» отозван")
+    log.info("mcp.key.revoked", token_id=str(args.id))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from corecrm.app.documents.layout import LAYOUTS
 
@@ -10095,6 +10276,44 @@ def build_parser() -> argparse.ArgumentParser:
             help="путь к hardware-profile.toml; иначе CORECRM_HARDWARE_PROFILE или путь в образе",
         )
         verb.set_defaults(func=handler)
+
+    mcp = sub.add_parser(
+        "mcp", help="внешние агенты (Model Context Protocol): поверхность чтения и ключи к ней"
+    )
+    # Вложенные глаголы и `allow_abbrev=False` — доводы `channel` выше.
+    mcp_sub = mcp.add_subparsers(dest="mcp_command", required=True)
+    mcp_serve = mcp_sub.add_parser(
+        "serve", help="поднять поверхность MCP (только чтение)", allow_abbrev=False
+    )
+    mcp_serve.add_argument("--host", default="127.0.0.1")
+    mcp_serve.add_argument("--port", type=int, default=8010)
+    mcp_serve.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        metavar="ИМЯ[:ПОРТ]",
+        help="под каким именем к поверхности обращаются, кроме localhost; можно повторить",
+    )
+    mcp_serve.add_argument(
+        "--public-url", default="", help="адрес интерфейса контура — для ссылок на источники"
+    )
+    mcp_serve.set_defaults(func=_cmd_mcp_serve)
+    mcp_issue = mcp_sub.add_parser(
+        "issue", help="выпустить ключ агенту от имени сотрудника", allow_abbrev=False
+    )
+    mcp_issue.add_argument("--tenant", required=True, help="контур: человеческий slug либо uuid")
+    mcp_issue.add_argument("--email", required=True, help="чьими глазами агент видит контур")
+    mcp_issue.add_argument("--name", required=True, help="что это за агент — для списка ключей")
+    mcp_issue.add_argument(
+        "--days", type=int, default=MCP_KEY_DAYS, help=f"срок, дней (до {MCP_KEY_DAYS_MAX})"
+    )
+    mcp_issue.set_defaults(func=_cmd_mcp_issue)
+    mcp_list = mcp_sub.add_parser("list", help="выпущенные ключи", allow_abbrev=False)
+    mcp_list.add_argument("--tenant", default=None, help="контур; без него — все контуры базы")
+    mcp_list.set_defaults(func=_cmd_mcp_list)
+    mcp_revoke = mcp_sub.add_parser("revoke", help="отозвать ключ", allow_abbrev=False)
+    mcp_revoke.add_argument("--id", required=True, type=uuid.UUID, help="номер из `mcp list`")
+    mcp_revoke.set_defaults(func=_cmd_mcp_revoke)
 
     serve = sub.add_parser("serve", help="поднять HTTP-API")
     # 127.0.0.1 по умолчанию: аутентификации в фазе 1 ещё нет, и слушать все

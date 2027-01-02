@@ -105,6 +105,8 @@ PHASE_REVISIONS: Final[tuple[str, ...]] = (
     "0054_contour_liveness",
     # План ``12.2-01``: этапы задач контура, ранг карточки и рубеж «закрыта ⇔ финальный этап».
     "0055_task_board",
+    # Поверхность MCP: ключи внешних агентов и дверь опознания ключа.
+    "0056_mcp_token",
 )
 
 #: Пять родов объектов в порядке проверок узла отката.
@@ -124,6 +126,7 @@ KINDS: Final[tuple[str, ...]] = ("tables", "columns", "rights", "routines", "cap
 PHASE_OBJECTS: Final[dict[str, frozenset[str]]] = {
     # 0044: журнал отказов контура. 0045: конфигурация контура и байты логотипа.
     # 0049: дорожки записи звонка — по строке на плечо. 0055: этапы задач контура.
+    # 0056: ключи внешних агентов (MCP).
     "tables": frozenset(
         {
             "app.contour_error",
@@ -131,6 +134,7 @@ PHASE_OBJECTS: Final[dict[str, frozenset[str]]] = {
             "app.tenant_logo",
             "app.call_track",
             "app.task_stage",
+            "app.mcp_token",
         }
     ),
     # 0041: величина последнего успешного опроса на трёх конфигах каналов.
@@ -253,6 +257,11 @@ PHASE_OBJECTS: Final[dict[str, frozenset[str]]] = {
             "UPDATE on app.task.stage_id",
             "UPDATE on app.task.rank",
             "EXECUTE on app.task_stage_fits()",
+            # 0056: роль приложения читает ключи и отмечает момент обращения; выпуск и отзыв —
+            # только владельцем схемы (`corecrm mcp issue|revoke`). Дверь опознания ключа.
+            "SELECT on app.mcp_token",
+            "UPDATE on app.mcp_token.last_used_at",
+            "EXECUTE on app.resolve_mcp_token(text)",
         }
     ),
     # 0042: дверь провижининга и триггер аудита реестра контуров. 0045: триггер
@@ -285,6 +294,8 @@ PHASE_OBJECTS: Final[dict[str, frozenset[str]]] = {
             "function app.task_stage_fits()",
             "trigger task_stage_fits on app.task",
             "trigger zz_audit on app.task_stage",
+            # 0056: дверь опознания ключа MCP — тенант ещё неизвестен.
+            "function app.resolve_mcp_token(text)",
         }
     ),
     # 0043 — три права заведения контура, 0044 — право чтения журнала. Только

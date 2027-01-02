@@ -14,6 +14,7 @@ The AI part runs on a self-hosted engine ([RAM Crusher](https://github.com/danny
 - **Background agent with write rights.** The agent uses the same command layer as the UI and the API, under explicit policies, with constrained tool calls and human escalation. It started as a read-only shadow and was given write rights step by step.
 - **Channels.** Email (IMAP ingest), Telegram, telephony with call recording and speech-to-text, documents with OCR and parsing.
 - **Deals pipeline and task board**, multi-tenancy with PostgreSQL row-level security, import and export.
+- **Read-only MCP server.** External agents can search clients and correspondence, open source texts and ask the local model, and see exactly what the key's owner sees. It is a separate process, off by default (`corecrm mcp serve`, see `docs/RUNBOOK.md`).
 - **Delivery boundary.** The core ships as a versioned artifact; each customer's changes live in a separate layer (`customer-layer-template/`). A customer's name or vocabulary inside the core is a failing test, not a review comment.
 
 ## Design decisions that came from measurements

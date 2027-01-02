@@ -350,6 +350,8 @@ WIPE_ORDER: Final[tuple[str, ...]] = (
     "app.ask_turn",
     "app.ask_session",
     "app.session",
+    # Ревизия 0056: ключи внешних агентов ссылаются на человека — уходят раньше него.
+    "app.mcp_token",
     "app.app_user",
     "app.role_capability",
     "app.role",
@@ -469,6 +471,7 @@ def wipe_statement(table: str) -> LiteralString:
         "app.ask_turn": "delete from app.ask_turn where tenant_id = %s",
         "app.ask_session": "delete from app.ask_session where tenant_id = %s",
         "app.session": "delete from app.session where tenant_id = %s",
+        "app.mcp_token": "delete from app.mcp_token where tenant_id = %s",
         "app.app_user": "delete from app.app_user where tenant_id = %s",
         "app.role_capability": "delete from app.role_capability where tenant_id = %s",
         "app.role": "delete from app.role where tenant_id = %s",

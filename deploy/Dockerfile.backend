@@ -110,7 +110,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 # иначе OPS-01 даёт пустой контур, а § Density Acceptance не на чем прогнать.
 # Экстра, а не обычная зависимость, ровно затем, чтобы это решение было видно
 # здесь строкой, а не выводилось из состава pyproject.
-RUN uv sync --frozen --no-dev --extra seed --no-install-project
+RUN uv sync --frozen --no-dev --extra seed --extra mcp --no-install-project
 
 # Теперь сам проект — КОЛЕСОМ, а не редактируемой установкой. Решение владельца
 # «базовый образ ставит колесо» (план 12-06): то, что пиннит слой заказчика

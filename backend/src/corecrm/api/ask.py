@@ -54,7 +54,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Annotated, Final
 
 from fastapi import APIRouter, HTTPException, status
@@ -97,6 +97,7 @@ __all__ = [
     "AskStream",
     "drain_answer_writes",
     "router",
+    "worker_payload",
 ]
 
 log = get_logger("corecrm.api.ask")
@@ -308,8 +309,27 @@ async def ask(profile: Session, question: AskQuestion) -> AskStream:
         # вернётся и увидит, что спрашивал.
         return AskStream(_declared(error_event("model-unavailable")))
 
-    payload: dict[str, object] = {
-        "tenant_id": str(profile.actor.tenant),
+    payload = worker_payload(
+        profile.actor, client_id, chain=chain, question=question.question, history=history
+    )
+
+    return AskStream(
+        _relay(payload, actor=profile.actor, turn_id=turn_id, turn_ord=turn_ord),
+        send_timeout=SEND_TIMEOUT,
+    )
+
+
+def worker_payload(
+    actor: Actor,
+    client_id: ClientId,
+    *,
+    chain: Sequence[str],
+    question: str,
+    history: Sequence[str],
+) -> dict[str, object]:
+    """Тело запроса к воркеру. Один дом на двух читателей: панель вопроса и поверхность MCP."""
+    return {
+        "tenant_id": str(actor.tenant),
         "client_id": str(client_id),
         # Цепочка объединений — СКОУП КОРПУСА (``D-10-25``, исход 1). Разрешена
         # она ПОД ВИДИМОСТЬЮ СПРАШИВАЮЩЕГО и здесь же, потому что здесь стоит
@@ -317,18 +337,13 @@ async def ask(profile: Session, question: AskQuestion) -> AskStream:
         # разрешив цепочку сам, собрал бы один store на всех — включая тех, кто
         # поглощённую сторону видеть не должен. Ключ store в воркере — этот же
         # список, поэтому два спрашивающих с разной видимостью не делят индекс.
-        "chain_ids": chain,
-        "question": question.question,
+        "chain_ids": list(chain),
+        "question": question,
         "system": SYSTEM_PROMPT,
         "lead": CONTEXT_LEAD,
-        "history": history,
+        "history": list(history),
         "history_lead": HISTORY_LEAD,
     }
-
-    return AskStream(
-        _relay(payload, actor=profile.actor, turn_id=turn_id, turn_ord=turn_ord),
-        send_timeout=SEND_TIMEOUT,
-    )
 
 
 async def _declared(failure: ErrorEvent) -> AsyncIterator[dict[str, str]]:
